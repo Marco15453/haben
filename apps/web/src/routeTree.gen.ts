@@ -90,6 +90,7 @@ import { Route as ApiBelegIdRouteImport } from './routes/api/beleg/$id'
 import { Route as ApiBelegeTeilenRouteImport } from './routes/api/belege/teilen'
 import { Route as ApiDatevJahrRouteImport } from './routes/api/datev/$jahr'
 import { Route as ApiDauerbelegIdRouteImport } from './routes/api/dauerbeleg/$id'
+import { Route as ApiEingangEbayKontoloeschungRouteImport } from './routes/api/eingang/ebay-kontoloeschung'
 import { Route as ApiEinstellungenExportRouteImport } from './routes/api/einstellungen/export'
 import { Route as ApiEtsyCallbackRouteImport } from './routes/api/etsy/callback'
 import { Route as ApiExportJahrRouteImport } from './routes/api/export/$jahr'
@@ -551,6 +552,12 @@ const ApiDauerbelegIdRoute = ApiDauerbelegIdRouteImport.update({
   path: '/api/dauerbeleg/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiEingangEbayKontoloeschungRoute =
+  ApiEingangEbayKontoloeschungRouteImport.update({
+    id: '/api/eingang/ebay-kontoloeschung',
+    path: '/api/eingang/ebay-kontoloeschung',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiEinstellungenExportRoute = ApiEinstellungenExportRouteImport.update({
   id: '/api/einstellungen/export',
   path: '/api/einstellungen/export',
@@ -885,6 +892,7 @@ export interface FileRoutesByFullPath {
   '/api/belege/teilen': typeof ApiBelegeTeilenRoute
   '/api/datev/$jahr': typeof ApiDatevJahrRoute
   '/api/dauerbeleg/$id': typeof ApiDauerbelegIdRoute
+  '/api/eingang/ebay-kontoloeschung': typeof ApiEingangEbayKontoloeschungRoute
   '/api/einstellungen/export': typeof ApiEinstellungenExportRoute
   '/api/etsy/callback': typeof ApiEtsyCallbackRoute
   '/api/export/$jahr': typeof ApiExportJahrRoute
@@ -1017,6 +1025,7 @@ export interface FileRoutesByTo {
   '/api/belege/teilen': typeof ApiBelegeTeilenRoute
   '/api/datev/$jahr': typeof ApiDatevJahrRoute
   '/api/dauerbeleg/$id': typeof ApiDauerbelegIdRoute
+  '/api/eingang/ebay-kontoloeschung': typeof ApiEingangEbayKontoloeschungRoute
   '/api/einstellungen/export': typeof ApiEinstellungenExportRoute
   '/api/etsy/callback': typeof ApiEtsyCallbackRoute
   '/api/export/$jahr': typeof ApiExportJahrRoute
@@ -1151,6 +1160,7 @@ export interface FileRoutesById {
   '/api/belege/teilen': typeof ApiBelegeTeilenRoute
   '/api/datev/$jahr': typeof ApiDatevJahrRoute
   '/api/dauerbeleg/$id': typeof ApiDauerbelegIdRoute
+  '/api/eingang/ebay-kontoloeschung': typeof ApiEingangEbayKontoloeschungRoute
   '/api/einstellungen/export': typeof ApiEinstellungenExportRoute
   '/api/etsy/callback': typeof ApiEtsyCallbackRoute
   '/api/export/$jahr': typeof ApiExportJahrRoute
@@ -1285,6 +1295,7 @@ export interface FileRouteTypes {
     | '/api/belege/teilen'
     | '/api/datev/$jahr'
     | '/api/dauerbeleg/$id'
+    | '/api/eingang/ebay-kontoloeschung'
     | '/api/einstellungen/export'
     | '/api/etsy/callback'
     | '/api/export/$jahr'
@@ -1417,6 +1428,7 @@ export interface FileRouteTypes {
     | '/api/belege/teilen'
     | '/api/datev/$jahr'
     | '/api/dauerbeleg/$id'
+    | '/api/eingang/ebay-kontoloeschung'
     | '/api/einstellungen/export'
     | '/api/etsy/callback'
     | '/api/export/$jahr'
@@ -1550,6 +1562,7 @@ export interface FileRouteTypes {
     | '/api/belege/teilen'
     | '/api/datev/$jahr'
     | '/api/dauerbeleg/$id'
+    | '/api/eingang/ebay-kontoloeschung'
     | '/api/einstellungen/export'
     | '/api/etsy/callback'
     | '/api/export/$jahr'
@@ -1645,6 +1658,7 @@ export interface RootRouteChildren {
   ApiBelegeTeilenRoute: typeof ApiBelegeTeilenRoute
   ApiDatevJahrRoute: typeof ApiDatevJahrRoute
   ApiDauerbelegIdRoute: typeof ApiDauerbelegIdRoute
+  ApiEingangEbayKontoloeschungRoute: typeof ApiEingangEbayKontoloeschungRoute
   ApiEinstellungenExportRoute: typeof ApiEinstellungenExportRoute
   ApiEtsyCallbackRoute: typeof ApiEtsyCallbackRoute
   ApiExportJahrRoute: typeof ApiExportJahrRoute
@@ -2252,6 +2266,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiDauerbelegIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/eingang/ebay-kontoloeschung': {
+      id: '/api/eingang/ebay-kontoloeschung'
+      path: '/api/eingang/ebay-kontoloeschung'
+      fullPath: '/api/eingang/ebay-kontoloeschung'
+      preLoaderRoute: typeof ApiEingangEbayKontoloeschungRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/einstellungen/export': {
       id: '/api/einstellungen/export'
       path: '/api/einstellungen/export'
@@ -2793,6 +2814,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiBelegeTeilenRoute: ApiBelegeTeilenRoute,
   ApiDatevJahrRoute: ApiDatevJahrRoute,
   ApiDauerbelegIdRoute: ApiDauerbelegIdRoute,
+  ApiEingangEbayKontoloeschungRoute: ApiEingangEbayKontoloeschungRoute,
   ApiEinstellungenExportRoute: ApiEinstellungenExportRoute,
   ApiEtsyCallbackRoute: ApiEtsyCallbackRoute,
   ApiExportJahrRoute: ApiExportJahrRoute,
