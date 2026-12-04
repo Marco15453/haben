@@ -14,6 +14,7 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
   # Der Release-Workflow lässt vor dem Veröffentlichen dieselben Prüfungen laufen.
   workflow_call:
+  workflow_dispatch:
 
 # Standard für alle Jobs; Jobs, die mehr brauchen, setzen eigene permissions
 permissions:
