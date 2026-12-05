@@ -2948,6 +2948,13 @@
       "when": 1796420969511,
       "tag": "0420_ebay_kontoloeschungen_trigger",
       "breakpoints": true
+    },
+    {
+      "idx": 421,
+      "version": "7",
+      "when": 1796445951911,
+      "tag": "0421_ebay_kontoloeschungen_integritaet",
+      "breakpoints": true
     }
   ]
 }
