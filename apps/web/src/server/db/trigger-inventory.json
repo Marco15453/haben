@@ -3939,8 +3939,8 @@
       "config": [],
       "language": "sql",
       "securityDefiner": false,
-      "sourceHash": "2f37c728d0cdaccc60b58a8dd828963b98b0e3703bf8f0fd63620c1a95878fe6",
-      "definitionHash": "748a0bf12f83a391c2aa1ceaaa3e66f163b951f7c4752e75764ffa8a7a51fcf0"
+      "sourceHash": "dd61aebb817ab15a38972d2845ab6835fec5521bb7f2293fc9421b8138847a23",
+      "definitionHash": "e1ab8855e5570d8d72efa3ba9b55e9969bcca97810cd0dd0cf3f1894ce274a7c"
     },
     {
       "name": "public.haben_bank_duplicate(umsatz_id uuid)",
