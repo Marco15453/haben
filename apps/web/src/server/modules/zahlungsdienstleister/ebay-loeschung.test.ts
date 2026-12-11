@@ -32,6 +32,11 @@ describe.skipIf(!testDatabaseUrl)("eBay-Löschmeldungen (Postgres)", () => {
       EBAY_DELETION_CONNECTION_ID: "00000000-0000-4000-8000-000000000001",
     });
     modul = await import("./ebay-loeschung.ts");
+    await sql.begin(async (tx) => {
+      await tx`select set_config('haben.actor', 'test:eBay-Einrichtung', true)`;
+      await tx`insert into psp_connections (id, provider, name, account_id, ciphertext, fetch_from, abruf_start)
+        values ('00000000-0000-4000-8000-000000000001', 'ebay', 'Mein eBay-Konto', 'muster', decode('00', 'hex'), '2026-01-01', '2026-01-01')`;
+    });
   }, 60_000);
   afterAll(async () => {
     await sql?.end();
@@ -133,7 +138,7 @@ describe.skipIf(!testDatabaseUrl)("eBay-Löschmeldungen (Postgres)", () => {
       expect((await modul.ebayLoeschmeldungen()).eingerichtet).toBe(false);
       e.EBAY_DELETION_CONNECTION_ID = undefined;
       setup.EBAY_DELETION_SETUP = false;
-      expect((await modul.empfangeEbayLoeschung(challenge(), key)).status).toBe(404);
+      expect((await modul.empfangeEbayLoeschung(challenge(), key)).status).toBe(200);
       setup.EBAY_DELETION_SETUP = true;
       expect((await modul.empfangeEbayLoeschung(challenge(), key)).status).toBe(200);
       expect((await modul.empfangeEbayLoeschung(post(), key)).status).toBe(404);
@@ -142,6 +147,17 @@ describe.skipIf(!testDatabaseUrl)("eBay-Löschmeldungen (Postgres)", () => {
     } finally {
       e.EBAY_DELETION_CONNECTION_ID = id;
       setup.EBAY_DELETION_SETUP = bisher;
+    }
+  });
+  it("verwendet eine vorhandene eBay-Verbindung ohne interne UUID in der Serverkonfiguration", async () => {
+    const e = (await import("../../env.ts")).env();
+    const id = e.EBAY_DELETION_CONNECTION_ID;
+    try {
+      e.EBAY_DELETION_CONNECTION_ID = undefined;
+      expect((await modul.ebayLoeschmeldungen()).eingerichtet).toBe(true);
+      expect((await modul.empfangeEbayLoeschung(post(), key)).status).toBe(204);
+    } finally {
+      e.EBAY_DELETION_CONNECTION_ID = id;
     }
   });
 });
