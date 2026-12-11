@@ -1,6 +1,6 @@
 import type postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { setupTestDb, testDatabaseUrl } from "../test-db.ts";
+import { leeren, setupTestDb, testDatabaseUrl } from "../test-db.ts";
 
 describe.skipIf(!testDatabaseUrl)("Gewinnermittlung: Datengrenzen (#418)", () => {
   let sql: postgres.Sql;
@@ -31,7 +31,13 @@ describe.skipIf(!testDatabaseUrl)("Gewinnermittlung: Datengrenzen (#418)", () =>
   });
 
   it.each(["wechsel", "direkt"])("nimmt die vollständige Einstellung für %s an", async (einstieg) => {
-    await sql`update company set bilanz_ab_jahr=2027, bilanz_einstieg=${einstieg}, rechtsform='einzelunternehmen' where id=1`;
+    await leeren(sql)`truncate accounting_transitions, year_closings, journal_entries, company cascade`;
+    await sql`insert into company(id,rechtsform) values(1,'einzelunternehmen')`;
+    if (einstieg === "wechsel") await sql`insert into year_closings(year) values(2026)`;
+    const { bilanzEntwurf, bilanzFestschreiben } = await import("../modules/gewinnermittlung/index.ts");
+    const kind = einstieg as "wechsel" | "direkt";
+    const entwurf = await bilanzEntwurf({ year: 2027, kind }, "2028-03-01");
+    await bilanzFestschreiben("test", { year: 2027, kind, stand: entwurf.stand, balances: [], corrections: [], bestaetigt: true }, "2028-03-01");
     expect(await sql`select bilanz_einstieg from company where id=1`).toEqual([{ bilanz_einstieg: einstieg }]);
   });
 });

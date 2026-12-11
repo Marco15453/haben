@@ -3256,6 +3256,20 @@
       "when": 1796978165399,
       "tag": "0464_gewinnermittlung_je_jahr",
       "breakpoints": true
+    },
+    {
+      "idx": 465,
+      "version": "7",
+      "when": 1796979086302,
+      "tag": "0465_bilanzeroeffnung",
+      "breakpoints": true
+    },
+    {
+      "idx": 466,
+      "version": "7",
+      "when": 1796979157395,
+      "tag": "0466_bilanzeroeffnung_schutz",
+      "breakpoints": true
     }
   ]
 }

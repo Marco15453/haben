@@ -182,21 +182,13 @@ describe.skipIf(!testDatabaseUrl)("Jahresabschluss (Postgres)", () => {
   });
   it.each(["SKR03", "SKR04"] as const)("%s: bilanzierendes Einzelunternehmen behält Privatkonten und die Jahressperre", async (kr) => {
     await setup("einzelunternehmen", kr);
-    await sql`update company set bilanz_ab_jahr=2026, bilanz_einstieg='wechsel'`;
     const bank = kr === "SKR03" ? "1200" : "1800";
-    const kapital = kr === "SKR03" ? "0881" : "2011";
     const privat = kr === "SKR03" ? "1800" : "2100";
-    await manual.createManualEntry(
+    const { bilanzEntwurf, bilanzFestschreiben } = await import("../gewinnermittlung/index.ts");
+    const entwurf = await bilanzEntwurf({ year: 2026, kind: "direkt" }, today);
+    await bilanzFestschreiben(
       actor,
-      {
-        kind: "eroeffnung",
-        date: "2026-01-01",
-        description: "Geprüfte Eröffnung",
-        lines: [
-          { account: bank, debit: 100_000, credit: 0 },
-          { account: kapital, debit: 0, credit: 100_000 },
-        ],
-      },
+      { year: 2026, kind: "direkt", stand: entwurf.stand, balances: [{ account: bank, saldo: 100_000 }], corrections: [], bestaetigt: true },
       today,
     );
     const entnahme = await book(

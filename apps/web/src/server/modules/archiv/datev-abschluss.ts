@@ -1,6 +1,9 @@
 import {
   abschluss,
   carryForward,
+  einzelunternehmerVortrag,
+  isEinzelunternehmen,
+  type Rechtsform,
   gewinnermittlungImJahr,
   isKapitalgesellschaft,
   kapgSteuern,
@@ -64,11 +67,20 @@ async function bookingsUntil(year: number): Promise<Row[]> {
  * Eröffnung aus dem Stapel selbst (9000 bis 9009) oder aus den Stapeln der Vorjahre wie beim Saldenvortrag im Journal: die
  * Sachkonten vorgetragen, die Personenkonten saldiert datevSalden mit den Buchungen der Vorjahre (`vorjahre`).
  */
-function openingFor(kontenrahmen: Kontenrahmen, inYear: Row[], prior: Row[]): { vortrag: DatevVortrag; balances: Map<string, number>; vorjahre: Row[] } {
+function openingFor(
+  kontenrahmen: Kontenrahmen,
+  inYear: Row[],
+  prior: Row[],
+  rechtsform: Rechtsform,
+): { vortrag: DatevVortrag; balances: Map<string, number>; vorjahre: Row[] } {
   if (hasOpeningBalances(inYear)) return { vortrag: "stapel", balances: new Map(), vorjahre: [] };
   if (prior.length === 0) return { vortrag: "keiner", balances: new Map(), vorjahre: [] };
   const vorjahre = sinceLastOpening(prior);
-  return { vortrag: "vorjahre", balances: carryForward(kontenrahmen, datevSachkontenSalden(vorjahre, kontenrahmen)), vorjahre };
+  return {
+    vortrag: "vorjahre",
+    balances: (isEinzelunternehmen(rechtsform) ? einzelunternehmerVortrag : carryForward)(kontenrahmen, datevSachkontenSalden(vorjahre, kontenrahmen)),
+    vorjahre,
+  };
 }
 
 /** Buchungen der Vorjahre ab dem letzten Jahr, dessen Stapel seine Eröffnungsbilanz mitbringt; die früheren stecken darin schon */
@@ -84,7 +96,14 @@ function merge(jahr: { account: string; saldo: number }[], vortrag: Map<string, 
   return [...salden].map(([account, saldo]) => ({ account, saldo })).sort((a, b) => a.account.localeCompare(b.account, "de", { numeric: true }));
 }
 
-function hinweise(kontenrahmen: Kontenrahmen, year: number, inYear: Row[], vortrag: DatevVortrag, mitSteuern: boolean): AbschlussHinweis[] {
+function hinweise(
+  kontenrahmen: Kontenrahmen,
+  year: number,
+  inYear: Row[],
+  vortrag: DatevVortrag,
+  mitSteuern: boolean,
+  kapitalgesellschaft: boolean,
+): AbschlussHinweis[] {
   const fremd = [...new Set(inYear.filter((r) => r.kontenrahmen && r.kontenrahmen !== kontenrahmen).map((r) => `${r.filename} (${r.kontenrahmen})`))];
   return [
     ...fremd.map((datei) => ({
@@ -99,7 +118,7 @@ function hinweise(kontenrahmen: Kontenrahmen, year: number, inYear: Row[], vortr
           },
         ]
       : []),
-    ...(mitSteuern
+    ...(mitSteuern || !kapitalgesellschaft
       ? []
       : [
           {
@@ -124,6 +143,7 @@ export async function datevAbschluss(year: number): Promise<DatevAbschluss | nul
     kontenrahmen,
     inYear,
     rows.filter((r) => r.date < start),
+    company.rechtsform,
   );
   const salden = merge(datevSalden(inYear, kontenrahmen, opening.vorjahre), opening.balances);
   const report = abschluss(kontenrahmen, salden);
@@ -138,7 +158,7 @@ export async function datevAbschluss(year: number): Promise<DatevAbschluss | nul
     names: Object.fromEntries(salden.map((s) => [s.account, accountName(kontenrahmen, s.account)])),
     steuern,
     issues: [
-      ...hinweise(kontenrahmen, year, inYear, opening.vortrag, steuern !== null),
+      ...hinweise(kontenrahmen, year, inYear, opening.vortrag, steuern !== null, isKapitalgesellschaft(company.rechtsform)),
       ...datevSteuerHinweise(inYear, kontenrahmen).map((text) => ({ tone: "hinweis" as const, text })),
       ...abschlussHinweise(report, kontenrahmen, "hinweis"),
     ],

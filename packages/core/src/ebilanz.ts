@@ -1,10 +1,12 @@
+import { KATEGORIEN } from "./ebilanz-kategorien.ts";
+import { einzelkapitalPosition } from "./ebilanz-privatkapital.ts";
 import { anlagenKonten } from "./ebilanz-anlagen.ts";
 import { bankSachkonten } from "./bank-sachkonto.ts";
 import { postenForSaldo, type Posten } from "./hgb.ts";
 import { LOHN_KONTEN } from "./lohn-buchung.ts";
 import type { Cents } from "./money.ts";
 import { mitFrueherenKonten } from "./kontenaenderungen.ts";
-import { ACCOUNTS, EXPENSE_CATEGORIES, type Aufwandskategorie, type Kontenrahmen } from "./posting.ts";
+import { ACCOUNTS, EXPENSE_CATEGORIES, type Kontenrahmen } from "./posting.ts";
 import { STEUER_KONTEN } from "./steuerzahlung.ts";
 import { DARLEHEN_KONTEN } from "./darlehen.ts";
 import { hinzurechnungPositionen } from "./ebilanz-hinzurechnung.ts";
@@ -36,54 +38,6 @@ const UMSATZSTEUER: EbilanzZiel = [VAT_RECEIVABLE, TAX_LIABILITY];
 const GESELLSCHAFTER: EbilanzZiel = ["bs.ass.currAss.receiv.other.shareholders", "bs.eqLiab.liab.shareholders.gmbh"];
 
 /** Aufwand der Ausgabenkategorien; Anlagen (hardware, anlage) stehen bei den Anlagekonten */
-const KATEGORIEN: Record<Exclude<Aufwandskategorie, "hardware">, string> = {
-  // DATEV „Aufwendungen für die zeitlich befristete Überlassung von Rechten (Lizenzen)“; der Empfänger kann im Ausland sitzen
-  software: `${OC}.concessLicenses.nonallocable`,
-  // DATEV 4806/6495 „Wartungskosten für Hard- und Software“
-  edv: `${OC}.fixing`,
-  // Erhaltungsaufwand für andere Anlagen und Betriebs- und Geschäftsausstattung (DATEV 4805/6470)
-  reparatur: `${OC}.fixing`,
-  // Miete für unbewegliche Wirtschaftsgüter an Dritte (DATEV 4210/6310); an Gesellschafter wäre leaseFix.shareholders
-  miete: `${OC}.leaseFix.other`,
-  // Miete bzw. Mietleasing beweglicher Wirtschaftsgüter (DATEV 4960/6835, 4965/6840), wie in ebilanz-hinzurechnung.ts
-  geraeteMiete: `${OC}.leaseMoveable.other`,
-  geraeteLeasing: `${OC}.leasingAll.moveable.other`,
-  telefon: `${OC}.communication`,
-  internet: `${OC}.communication`,
-  porto: `${OC}.communication`,
-  buero: `${OC}.administration`,
-  literatur: `${OC}.administration`,
-  betriebsbedarf: `${OC}.miscellaneous`,
-  fortbildung: `${OC}.training`,
-  // Reisekosten Unternehmer: die Taxonomie kennt nur Reisekosten Arbeitnehmer
-  fahrtkosten: `${OC}.miscellaneous`,
-  uebernachtung: `${OC}.miscellaneous`,
-  werbung: `${OC}.marketing`,
-  // Gebucht wird der volle Betrag; den nicht abziehbaren Teil (§ 4 Abs. 5 Nr. 2 EStG) rechnet die Steuerberatung heraus
-  bewirtung: `${OC}.limitedDeductible.entertainment.other`,
-  // Bis 50 € je Empfänger und Jahr abziehbar (§ 4 Abs. 5 Nr. 1 EStG), so die Kategorie
-  geschenke: `${OC}.limitedDeductible.gifts.deductible`,
-  geschenkeNichtAbziehbar: `${OC}.limitedDeductible.gifts.nondeductible`, // wie 4635/6620 in ERTRAGSTEUERN (#2474)
-  beratung: `${OC}.legalConsulting`,
-  buchfuehrung: `${OC}.legalConsulting`,
-  // Mit oder ohne Vorsteuer, je nach Beleg
-  wareneinkauf: `${MAT}.material.purchased.unknownVAT`,
-  fremdleistung: `${MAT}.services.unknownVAT`,
-  geldverkehr: `${OC}.miscellaneous`,
-  kfzBetrieb: `${OC}.vehicles`,
-  kfzVersicherung: `${OC}.vehicles`,
-  kfzReparatur: `${OC}.vehicles`,
-  // Leasing, nicht Fuhrpark: die Taxonomie zählt Kfz-Leasing zum Leasing beweglicher Wirtschaftsgüter (ebilanz-hinzurechnung.ts)
-  kfzLeasing: `${OC}.leasingAll.moveable.other`,
-  kfzSonstige: `${OC}.vehicles`,
-  kfzSteuer: "is.netIncome.otherTaxes.other",
-  versicherung: `${OC}.insurance`,
-  beitraege: `${OC}.insurance`,
-  // Soziale Abgaben bzw. Altersversorgung der Arbeitnehmer (§ 275 Abs. 2 Nr. 6b HGB)
-  berufsgenossenschaft: "is.netIncome.regular.operatingTC.staff.social.socExp.other",
-  versorgungskassen: "is.netIncome.regular.operatingTC.staff.social.pensions.other",
-  sonstiges: `${OC}.miscellaneous`,
-};
 
 /**
  * Steuern vom Einkommen und Ertrag, ihre Rückstellungen und die nicht abziehbaren Betriebsausgaben (DATEV-Kontenrahmen
@@ -365,7 +319,9 @@ export const EBILANZ_AUFFANG: Record<Posten, string | null> = {
  * ohne eigene Zuordnung steht wie sein Standardkonto (4571 wie 4570, #1348): Die Buchführung trennt es schon, eine
  * Auffangposition wäre falsch (BMF-Schreiben vom 28.09.2011, Rz. 19).
  */
-export function ebilanzPosition(kontenrahmen: Kontenrahmen, account: string, saldo: Cents): string | null {
+export function ebilanzPosition(kontenrahmen: Kontenrahmen, account: string, saldo: Cents, einzelunternehmen = false): string | null {
+  const privatkapital = einzelunternehmen ? einzelkapitalPosition(kontenrahmen, account) : null;
+  if (privatkapital) return privatkapital;
   const ziel = EBILANZ_KONTEN[kontenrahmen][account] ?? EBILANZ_KONTEN[kontenrahmen][hinzurechnungStandardkonto(kontenrahmen, account) ?? ""];
   if (ziel) return saldo < 0 && ziel[1] ? ziel[1] : ziel[0];
   const posten = postenForSaldo(kontenrahmen, account, saldo);
@@ -385,12 +341,13 @@ export interface EbilanzZuordnung {
 export function ebilanzZuordnung(
   kontenrahmen: Kontenrahmen,
   salden: readonly { account: string; saldo: Cents }[],
+  einzelunternehmen = false,
 ): { zuordnung: EbilanzZuordnung[]; fehlend: { account: string; saldo: Cents }[] } {
   const zuordnung: EbilanzZuordnung[] = [];
   const fehlend: { account: string; saldo: Cents }[] = [];
   for (const { account, saldo } of salden) {
     if (saldo === 0) continue;
-    const position = account.startsWith("9") ? null : ebilanzPosition(kontenrahmen, account, saldo);
+    const position = account.startsWith("9") ? null : ebilanzPosition(kontenrahmen, account, saldo, einzelunternehmen);
     if (position) zuordnung.push({ account, saldo, position });
     else fehlend.push({ account, saldo });
   }

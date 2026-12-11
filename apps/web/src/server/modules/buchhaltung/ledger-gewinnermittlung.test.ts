@@ -28,19 +28,23 @@ describe.skipIf(!testDatabaseUrl)("Bestandsvortrag nach EÜR-Wechsel (#418)", ()
     ["SKR03", "0881", "1200", "8400", "1800"],
     ["SKR04", "2011", "1800", "4400", "2100"],
   ] as const)("%s: Eröffnung ersetzt EÜR-Altbestände; Folgejahr trägt Privat und Ergebnis ins Kapital", async (kr, kapital, bank, erloes, privat) => {
-    await leeren(sql)`truncate journal_lines, journal_entries, company cascade`;
+    await leeren(sql)`truncate accounting_transitions, year_closings, journal_lines, journal_entries, company cascade`;
     await sql.begin(async (tx) => {
       await tx`select set_config('haben.actor', 'test:Vortrag', true)`;
-      await tx`insert into company (id, rechtsform, kontenrahmen, bilanz_ab_jahr, bilanz_einstieg) values (1, 'einzelunternehmen', ${kr}::kontenrahmen, 2027, 'wechsel')`;
+      await tx`insert into company (id, rechtsform, kontenrahmen) values (1, 'einzelunternehmen', ${kr}::kontenrahmen)`;
     });
     await entry(kr, "2026-12-01", "invoice", [
       [bank, 99_900, 0],
       [erloes, 0, 99_900],
     ]);
-    await entry(kr, "2027-01-01", "eroeffnung", [
-      [bank, 100_000, 0],
-      [kapital, 0, 100_000],
-    ]);
+    await sql`insert into year_closings(year) values(2026)`;
+    const { bilanzEntwurf, bilanzFestschreiben } = await import("../gewinnermittlung/index.ts");
+    const entwurf = await bilanzEntwurf({ year: 2027, kind: "wechsel" }, "2028-03-01");
+    await bilanzFestschreiben(
+      "test",
+      { year: 2027, kind: "wechsel", stand: entwurf.stand, balances: [{ account: bank, saldo: 100_000 }], corrections: [], bestaetigt: true },
+      "2028-03-01",
+    );
     await entry(kr, "2027-02-01", "invoice", [
       [bank, 20_000, 0],
       [erloes, 0, 20_000],

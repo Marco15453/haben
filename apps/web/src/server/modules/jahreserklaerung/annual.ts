@@ -1,3 +1,4 @@
+import { einzelBilanzgewinn } from "./bilanzgewinn.ts";
 import { abgabeNichtErsetzt } from "./abgabe-stand.ts";
 import { kleinunternehmerAbzuege } from "./euer-ku.ts";
 import { fehlendeMonate } from "./fehlende-voranmeldungen.ts";
@@ -506,13 +507,18 @@ export function euerIssues(company: Company, data: EuerYear, { vermerkt = false 
 export interface EstGewinn {
   einkunftsart: "gewerbe" | "selbstaendig" | null;
   taetigkeit: string;
-  /** Gewinn laut EÜR */
+  /** Steuerlicher Gewinn nach der Gewinnermittlung des jeweiligen Jahres. */
   gewinn: Cents;
   issues: Issue[];
 }
 
 /** Was fehlt, damit der Gewinn stimmt und Haben weiß, in welche Anlage er gehört */
-export function estGewinnIssues(company: Company, euer: EuerYear, year: number, today: string): Issue[] {
+export function estGewinnIssues(
+  company: Company,
+  euer: Pick<EuerYear, "offeneIabReste" | "offeneIabPruefungen" | "pendingAssets">,
+  year: number,
+  today: string,
+): Issue[] {
   const issues: Issue[] = yearIssues(year, today);
   if (!company.einkunftsart) {
     issues.push({
@@ -603,6 +609,7 @@ async function gesendeteEuerWerte(id: string) {
 export async function annualOverview(year: number, today: string) {
   const company = await loadCompany();
   const [ust, euer, history] = await Promise.all([ustYear(year), euerYear(year), submissions(year)]);
+  const steuergewinn = isEinzelunternehmen(company.rechtsform) && gewinnermittlungImJahr(company, year) === "bilanz" ? await einzelBilanzgewinn(year) : euer;
   const base = [
     ...yearIssues(year, today),
     ...companyIssues(company).map((text): Issue => ({ tone: "fehler", text: `Firmendaten: ${text}`, link: "/einstellungen", bereich: "firma" })),
@@ -664,8 +671,8 @@ export async function annualOverview(year: number, today: string) {
       ? ({
           einkunftsart: company.einkunftsart,
           taetigkeit: company.taetigkeit,
-          gewinn: euer.gewinn,
-          issues: estGewinnIssues(company, euer, year, today),
+          gewinn: steuergewinn.gewinn,
+          issues: estGewinnIssues(company, steuergewinn, year, today),
         } satisfies EstGewinn)
       : null,
     history,

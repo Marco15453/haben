@@ -140,6 +140,11 @@ export type CashReversalCheck = (tx: Tx, date: string, amount: number) => Promis
  */
 async function assertNoDependents(tx: Tx, entryId: string): Promise<void> {
   await lockOpenings(tx);
+  const [beginn] = await tx
+    .select({ id: schema.accountingTransitions.id })
+    .from(schema.accountingTransitions)
+    .where(eq(schema.accountingTransitions.openingEntryId, entryId));
+  if (beginn) throw new ManualEntryError("Die Eröffnung ist Teil der festgeschriebenen Gewinnermittlung und lässt sich nicht einzeln stornieren.");
   const { uebernahmen, anlagen } = await openingDependents(tx, entryId);
   const gruende = [
     ...(uebernahmen > 0

@@ -12,11 +12,12 @@ import {
   type SaldenZeile,
   zeilenFuersJournal,
 } from "@haben/core";
-import { and, asc, eq, gt, gte, inArray, lt, ne, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lt, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { loadCompany, type Company } from "../stammdaten/index.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { loadOwnAccountParents, refreshOwnAccountNames } from "../eigene-konten/index.ts";
+import { openingAfter } from "./eroeffnung.ts";
 import { accountName, herkunftVerweise } from "./journal.ts";
 import { UserError } from "../../errors.ts";
 
@@ -73,13 +74,9 @@ export async function datumGesperrt(q: Db | Tx, books: Pick<Books, "kontenrahmen
     return `Das Jahr ${year} ist im Kontenrahmen ${other.kontenrahmen} gebucht, eingestellt ist jetzt ${books.kontenrahmen}. In dieses Jahr lässt sich nach dem Wechsel nichts mehr buchen.`;
   }
   // Mit einer Eröffnung beginnen die Bücher; davor gebucht, zählten die übernommenen Salden doppelt
-  const [opening] = await q
-    .select({ date: schema.journalEntries.date })
-    .from(schema.journalEntries)
-    .where(and(eq(schema.journalEntries.sourceType, OPENING_SOURCE), gt(schema.journalEntries.date, date)))
-    .limit(1);
+  const opening = await openingAfter(q, date);
   if (opening) {
-    return `Die Bücher beginnen am ${opening.date.slice(8, 10)}.${opening.date.slice(5, 7)}.${opening.date.slice(0, 4)} mit der Eröffnung; davor lässt sich nichts buchen.`;
+    return `Die Bücher beginnen am ${opening.slice(8, 10)}.${opening.slice(5, 7)}.${opening.slice(0, 4)} mit der Eröffnung; davor lässt sich nichts buchen.`;
   }
   return null;
 }

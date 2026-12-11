@@ -35,3 +35,20 @@ Die Rechtsform bleibt beim Wechsel erhalten. Jahresmodell und Inhaberkapital wer
 Für die Übergangseröffnung gilt der abgestimmte Ablauf: Erst das letzte EÜR-Jahr abschließen (EÜR vermerkt oder Jahr gesperrt), dann den Eröffnungsentwurf festschreiben. Die vorhandene Jahressperre schützt die früheren Buchungstage; es gibt keine zusätzliche Tagessperre. Solange das Vorjahr offen ist, bleibt der Entwurf neu erzeugbar.
 
 Offene Anzahlungen brauchen vor der Freischaltung einen Übergangstest je Richtung. Ihr Bestand steht im Eröffnungsentwurf, die bereits in der EÜR erfasste Einnahme oder Ausgabe im Übergangsgewinn. Bestehende Rechnungsketten behalten ihr gespeichertes Verfahren. Die genaue Aufstellung der Zu- und Abrechnungen wird vor diesem Teil an der amtlichen Anlage zu R 4.6 EStR geprüft und im Issue abgestimmt.
+
+
+## Eröffnungsentwurf und Festschreibung
+
+Die neue Ereignistabelle hält Ausgangslage, geprüfte Bestände, begründete Übergangskorrekturen und gegebenenfalls die dokumentierte Gewinnverteilung fest. Der vorhandene Audit-Trigger zeichnet den Akteur auf; Änderungen, Löschen und TRUNCATE werden abgewiesen. Ein isoliertes Storno ihrer Eröffnungsbuchung ist ebenfalls gesperrt.
+
+Ein Entwurf gehört zu einer wiederholbaren Datenbank-Momentaufnahme. Vor dem Festschreiben sperrt Haben zuerst die Kasse und dann die Audit-Kette und prüft den Datenstand erneut. Eine parallele Buchung oder geänderte Firmendaten machen den Entwurf ungültig. Eröffnung, Jahressperre des vermerkten EÜR-Vorjahres, Ereignis und Methodenbeginn werden in einer Transaktion gespeichert.
+
+Eine Eröffnung ohne Bestände braucht keine künstlichen Journalzeilen. Ihr dokumentierter Beginn wird von derselben Prüfung wie eine gewöhnliche Eröffnung berücksichtigt. Die geprüfte Kasse ersetzt den bisherigen EÜR-Kassenbestand, statt als weitere Einlage dazugezählt zu werden.
+
+Ein positiver Übergangsgewinn kann gemäß [R 4.6 Abs. 1 Satz 2 EStR](https://amtliche-handbuecher.bundesfinanzministerium.de/esth/2025/A-Einkommensteuergesetz/II-Einkommen-2-24b/3-Gewinn-4-7i/Paragraf-4/r-4-6.html) bei bestätigter steuerlicher Grundlage auf zwei oder drei Jahre verteilt werden. Standard ist das Wechseljahr; ein Übergangsverlust wird nicht verteilt. Die Beträge bleiben ganze Cent, ein Rest steht im letzten Verteilungsjahr. Die geprüfte [Aufstellung der Übergangskorrekturen](https://github.com/Speicherstadt/haben/issues/418#issuecomment-7615097525) unterscheidet den bisherigen EÜR-Ansatz von den Eröffnungsbeständen.
+
+Einkommensteuer, Mein-ELSTER-Übernahme, Vorauszahlungsprognose und SGE-Berichtsteil der E-Bilanz verwenden denselben steuerlichen Bilanzgewinn. Die Prognose rechnet die feststehende Übergangskorrektur nicht hoch. Beim Einzelunternehmen ist der bereits gebuchte Steuerplan die Grundlage; die für GmbH/UG nötige Überleitung von Handels- auf Steuer-AfA würde Sonder-AfA und IAB sonst doppelt berücksichtigen.
+
+Die amtlichen Taxonomien 6.9 und 6.10 liefern separate Auszüge für `legalFormEU`, einschließlich Privatkapital und steuerlicher Gewinnermittlung. Rechtsformfremde Positionen werden vor dem Export abgewiesen. Bestehende Kapitalgesellschaften behalten ihre bisherige Auswahl.
+
+Vor der Freischaltung fehlen noch die vollständige Behandlung beider Anzahlungsrichtungen und die zugehörigen Oberflächenprüfungen. Der Methodenbeginn bekommt deshalb noch keine allgemeine Speicherschnittstelle in den Firmendaten.

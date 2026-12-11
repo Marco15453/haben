@@ -171,3 +171,7 @@ export * from "./zahlung-gebuehr.ts";
 export * from "./metriken.ts";
 export * from "./laender.ts";
 export { beschlussErgebnis, type Gesellschafterbeschluss } from "./gesellschafterbeschluss.ts";
+
+export * from "./gewinnermittlungswechsel.ts";
+
+export * from "./ertragsteuer-konten.ts";
