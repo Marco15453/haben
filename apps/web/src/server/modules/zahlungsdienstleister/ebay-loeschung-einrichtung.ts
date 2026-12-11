@@ -12,7 +12,7 @@ export async function ebayEmpfangsverbindung() {
     .where(eq(schema.pspConnections.provider, "ebay"))
     .orderBy(schema.pspConnections.name, schema.pspConnections.id);
   const [wahl] = await db.select().from(schema.ebayDeletionSettings).where(eq(schema.ebayDeletionSettings.id, 1));
-  const vorgabe = env().EBAY_DELETION_CONNECTION_ID;
+  const vorgabe = env().EBAY_DELETION_CONNECTION_ID?.toLowerCase();
   const quelle = vorgabe ? "server" : wahl ? "auswahl" : "automatisch";
   const id = vorgabe ?? (wahl ? wahl.connectionId : verbindungen.length === 1 ? verbindungen[0]!.id : null);
   return { quelle, verbindung: verbindungen.find((v) => v.id === id) ?? null, verbindungen };

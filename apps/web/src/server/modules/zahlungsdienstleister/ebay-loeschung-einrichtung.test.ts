@@ -6,7 +6,7 @@ import { setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 let sql: postgres.Sql;
 let modul: typeof import("./ebay-loeschung-einrichtung.ts");
 let e: ReturnType<typeof import("../../env.ts").env>;
-const ids = ["00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000002", "00000000-0000-4000-8000-000000000003"];
+const ids = ["abcdef01-2345-4678-9abc-def012345678", "00000000-0000-4000-8000-000000000002", "00000000-0000-4000-8000-000000000003"];
 
 beforeAll(async () => {
   if (!testDatabaseUrl) return;
@@ -48,6 +48,8 @@ it.skipIf(!testDatabaseUrl)("ordnet eindeutig zu, verlangt bei mehreren die Ausw
   expect(JSON.stringify(stand)).not.toMatch(/ciphertext|accountId|clientSecret|muster-at/);
   expect(await sql`select actor from audit_log where table_name = 'ebay_deletion_settings'`).toEqual([{ actor: "test:inhaber" }]);
   e.EBAY_DELETION_CONNECTION_ID = ids[0];
+  expect(await modul.ebayEmpfangEinrichtung()).toMatchObject({ serverVorgabe: true, verbindungName: "Shop DE" });
+  e.EBAY_DELETION_CONNECTION_ID = ids[0]!.toUpperCase();
   expect(await modul.ebayEmpfangEinrichtung()).toMatchObject({ serverVorgabe: true, verbindungName: "Shop DE" });
   await expect(modul.waehleEbayEmpfangsverbindung("test:inhaber", ids[1]!)).rejects.toThrow("Serverkonfiguration");
   e.EBAY_DELETION_CONNECTION_ID = ids[2];
