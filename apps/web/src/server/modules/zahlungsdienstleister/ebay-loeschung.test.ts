@@ -1,5 +1,5 @@
 import { generateKeyPairSync, sign } from "node:crypto";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type postgres from "postgres";
 import { setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 
@@ -72,6 +72,22 @@ describe.skipIf(!testDatabaseUrl)("eBay-Löschmeldungen (Postgres)", () => {
       ).status,
     ).toBe(503);
     expect((await modul.empfangeEbayLoeschung(post("x".repeat(32769)), key)).status).toBe(413);
+  });
+  it("weist ungültige Anfragen nach Methode und Header ab, bevor sie die Datenbank fragen", async () => {
+    const { db } = await import("../../db/index.ts");
+    const select = vi.spyOn(db, "select");
+    try {
+      const url = "https://meldungen.example/api/eingang/ebay-kontoloeschung";
+      expect((await modul.empfangeEbayLoeschung(new Request(url, { method: "PUT" }), key)).status).toBe(405);
+      expect((await modul.empfangeEbayLoeschung(post(body, ""), key)).status).toBe(412);
+      expect((await modul.empfangeEbayLoeschung(post(body, "x".repeat(4097)), key)).status).toBe(412);
+      const text = new Request(url, { method: "POST", headers: { "content-type": "text/plain", "x-ebay-signature": signature }, body });
+      expect((await modul.empfangeEbayLoeschung(text, key)).status).toBe(415);
+      expect((await modul.empfangeEbayLoeschung(new Request(url), key)).status).toBe(400);
+      expect(select).not.toHaveBeenCalled();
+    } finally {
+      select.mockRestore();
+    }
   });
   it("verwendet für die Challenge die konfigurierte URL und erlaubt kein Auslesen gespeicherter Meldungen", async () => {
     const response = await modul.empfangeEbayLoeschung(new Request("https://fremd.example/api/eingang/ebay-kontoloeschung?challenge_code=abc"), key);
