@@ -1,3 +1,4 @@
+import { scheduleInput } from "./asset-plan.ts";
 import { UserError } from "../../errors.ts";
 import {
   currentYear,
@@ -9,7 +10,6 @@ import {
   privateUseMonths,
   type CarPrivateUse,
   type EuerWithdrawals,
-  type ScheduleAsset,
   type ScheduleYear,
   iabAbgangZuFrueh,
   nutztHandelsplan,
@@ -36,21 +36,6 @@ export type Asset = typeof schema.assets.$inferSelect;
 export class AssetUserError extends UserError {}
 
 const issuesMessage = (issues: readonly string[]) => `${issues.map((issue) => issue.replace(/\.$/, "")).join(", ")}.`;
-
-function scheduleInput(asset: Asset, herabsetzung = 0): ScheduleAsset {
-  return {
-    acquisitionDate: asset.acquisitionDate,
-    cost: asset.cost - herabsetzung,
-    method: asset.method,
-    kind: asset.kind,
-    usefulLifeMonths: asset.usefulLifeMonths,
-    degressiveRate: asset.degressiveRate,
-    linearFromYear: asset.linearFromYear,
-    memoValue: asset.memoValue,
-    opening: asset.openingDate ? { date: asset.openingDate, bookValue: asset.openingBookValue! } : null,
-    disposalDate: asset.disposalDate,
-  };
-}
 
 /** Plan bis mindestens untilYear: Mit Erinnerungswert hat jedes Jahr bis dahin seine Zeile mit 1 € Buchwert */
 export function scheduleOf(asset: Asset, untilYear: number, tax = false, herabsetzung = 0): ScheduleYear[] {
