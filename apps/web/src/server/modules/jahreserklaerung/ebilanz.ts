@@ -4,7 +4,7 @@ import {
   depreciationAccount,
   ebilanzPosition,
   ebilanzZuordnung,
-  bilanziert,
+  gewinnermittlungImJahr,
   restbuchwertKonto,
   toElsterSteuernummer,
   type AnlagenspiegelZeile,
@@ -202,7 +202,7 @@ export async function ebilanzSubmissions(year: number) {
 /** Stand der E-Bilanz eines Jahres für die Abschluss-Seite; null für Einzelunternehmen */
 export async function ebilanzOverview(year: number, today: string) {
   const company = await loadCompany();
-  if (!bilanziert(company.rechtsform)) return null;
+  if (gewinnermittlungImJahr(company, year) !== "bilanz") return null;
   const issues = await ebilanzIssues(year, today, company);
   const [history, vermerke] = await Promise.all([ebilanzSubmissions(year), abschlussVermerke(year)]);
   const sent = history.find((h) => h.kind === "send" && h.ok && h.aktuell) ?? null;
@@ -228,8 +228,8 @@ async function ebilanzIssues(year: number, today: string, company: Company): Pro
             text: `Für ${year} gilt die HGB-Taxonomie ${taxonomie}, die das installierte ERiC nicht prüfen kann. Unter Einstellungen › ELSTER › ERiC eine Version ab 45 installieren.`,
           },
         ]),
-    ...(abschluss.kapitalgesellschaft ? abschluss.issues.filter((i) => i.tone === "fehler") : []),
-    ...(abschluss.kapitalgesellschaft && !abschluss.status
+    ...(abschluss.bilanzierend ? abschluss.issues.filter((i) => i.tone === "fehler") : []),
+    ...(abschluss.bilanzierend && !abschluss.status
       ? [{ tone: "hinweis" as const, text: `Echt senden lässt sich die E-Bilanz erst, wenn ${year} abgeschlossen ist.` }]
       : []),
     ...((await ebilanzDavon(year, company.kontenrahmen))
@@ -265,14 +265,14 @@ export function submitEbilanz(actor: string, year: number, client: ElsterClient,
     pin: options.pin,
     vorbereiten: async ({ test, herstellerId }) => {
       const company = await loadCompany();
-      if (!bilanziert(company.rechtsform)) throw new EbilanzSubmitError("Eine E-Bilanz übermittelt Haben nur für GmbH und UG.");
+      if (gewinnermittlungImJahr(company, year) !== "bilanz") throw new EbilanzSubmitError("Eine E-Bilanz übermittelt Haben nur für GmbH und UG.");
       const blocking = (await ebilanzIssues(year, options.today, company)).filter((i) => i.tone === "fehler");
       if (blocking.length > 0) throw new EbilanzSubmitError(blocking.map((i) => i.text).join(" "));
       const { daten, iabStand } = await ebilanzDaten(year, company);
       let correctsId: string | null = null;
       if (options.kind === "send" || options.berichtigung) {
         const abschluss = await jahresabschluss(year, options.today);
-        if (options.kind === "send" && (!abschluss.kapitalgesellschaft || !abschluss.status))
+        if (options.kind === "send" && (!abschluss.bilanzierend || !abschluss.status))
           throw new EbilanzSubmitError(`Das Jahr ${year} ist noch nicht abgeschlossen.`);
         const zuletzt = (await ebilanzSubmissions(year)).find((h) => h.kind === "send" && h.ok && h.aktuell);
         if (options.berichtigung) {

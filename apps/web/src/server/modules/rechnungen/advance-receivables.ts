@@ -1,4 +1,4 @@
-import { advanceReceivables, bilanziert, recordedTaxShares, type DeferredSettlement } from "@haben/core";
+import { advanceInvoiceOrigin, advanceReceivables, gewinnermittlungImJahr, recordedTaxShares, type DeferredSettlement } from "@haben/core";
 import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { invoiceTotalsById } from "./invoice-taxes.ts";
@@ -39,10 +39,13 @@ async function settlementsAt(ids: string[], cutoff: string, q: Db | Tx): Promise
 
 /** Nur der additive Bilanzweg; Quelle für OPOS, Journalgegenprobe und Restlaufzeiten. */
 export async function advanceReceivablesAt(cutoff: string, q: Db | Tx = db) {
-  const [company] = await q.select({ rechtsform: schema.company.rechtsform }).from(schema.company).where(eq(schema.company.id, 1));
-  if (!company || !bilanziert(company.rechtsform)) return advanceReceivables([], [], [], cutoff);
+  const [company] = await q
+    .select({ rechtsform: schema.company.rechtsform, bilanzAbJahr: schema.company.bilanzAbJahr, bilanzEinstieg: schema.company.bilanzEinstieg })
+    .from(schema.company)
+    .where(eq(schema.company.id, 1));
+  if (!company || gewinnermittlungImJahr(company, Number(cutoff.slice(0, 4))) !== "bilanz") return advanceReceivables([], [], [], cutoff);
   const i = schema.invoices;
-  const invoices = await q
+  const rows = await q
     .select({
       id: i.id,
       correctsId: i.correctsId,
@@ -63,6 +66,13 @@ export async function advanceReceivablesAt(cutoff: string, q: Db | Tx = db) {
     .leftJoin(schema.contacts, eq(schema.contacts.id, i.contactId))
     .where(and(eq(i.status, "final"), eq(i.advanceAccounting, "deferred")))
     .orderBy(asc(i.createdAt), asc(i.id));
+  const alle = rows.map(({ serviceDate, serviceTo, serviceFrom, ...invoice }) => ({
+    ...invoice,
+    performanceDate: serviceDate ?? serviceTo ?? serviceFrom ?? invoice.issueDate,
+  }));
+  const byId = new Map(alle.map((i) => [i.id, i]));
+  // Auch eine nach dem Wechsel ausgestellte Korrektur gehört zum ursprünglichen Verfahren (#418).
+  const invoices = alle.filter((i) => gewinnermittlungImJahr(company, Number(advanceInvoiceOrigin(i, byId).issueDate.slice(0, 4))) === "bilanz");
   const ids = invoices.map((i) => i.id);
   if (!ids.length) return advanceReceivables([], [], [], cutoff);
   const deductions = await q
@@ -70,10 +80,7 @@ export async function advanceReceivablesAt(cutoff: string, q: Db | Tx = db) {
     .from(schema.invoiceLines)
     .where(and(inArray(schema.invoiceLines.invoiceId, ids), isNotNull(schema.invoiceLines.deductionOf)));
   return advanceReceivables(
-    invoices.map(({ serviceDate, serviceTo, serviceFrom, ...invoice }) => ({
-      ...invoice,
-      performanceDate: serviceDate ?? serviceTo ?? serviceFrom ?? invoice.issueDate,
-    })),
+    invoices,
     await settlementsAt(ids, cutoff, q),
     deductions.map((d) => ({ ...d, advanceId: d.advanceId! })),
     cutoff,

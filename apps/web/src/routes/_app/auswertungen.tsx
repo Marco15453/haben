@@ -1,4 +1,4 @@
-import { currentYear, MONTHS, formatEuro, bilanziert, vorjahresStand } from "@haben/core";
+import { currentYear, MONTHS, formatEuro, vorjahresStand } from "@haben/core";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { z } from "zod/mini";
 import { formatDate } from "../../lib/format.ts";
@@ -49,9 +49,9 @@ function ReportsPage() {
 function BerichtSeite({ bericht }: { bericht: Awaited<ReturnType<typeof getReports>> }) {
   const { euer, open, years, stand, stichtag, versteuerung, gesamtumsatz } = bericht;
   // GmbH und UG bilanzieren (§ 238 HGB): Die Zahlen nach Zahlung sind dort keine EÜR, den Gewinn zeigt der Jahresabschluss
-  const { rechtsform, user } = Route.useRouteContext();
+  const { user } = Route.useRouteContext();
   const inhaber = user.role === "inhaber";
-  const bilanz = bilanziert(rechtsform);
+  const bilanz = bericht.gewinnermittlung === "bilanz";
   const year = euer.year;
   const heute = currentYear();
   const navigate = useNavigate();

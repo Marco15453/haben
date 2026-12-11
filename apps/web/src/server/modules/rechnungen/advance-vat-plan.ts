@@ -1,7 +1,7 @@
 import {
   advanceBalancePlan,
   advanceUsesPayments,
-  bilanziert,
+  gewinnermittlungImJahr,
   advanceVatSchedule,
   advanceVatDifference,
   recordedTaxShares,
@@ -208,7 +208,12 @@ export async function loadAdvanceVatPlan(reference: Pick<Invoice, "id">, q: Db |
     : await performanceEvents(original, q, taxes);
   events.push(...correctionEvents(original, corrections, totals));
   const [company] = await q
-    .select({ kontenrahmen: schema.company.kontenrahmen, rechtsform: schema.company.rechtsform })
+    .select({
+      kontenrahmen: schema.company.kontenrahmen,
+      rechtsform: schema.company.rechtsform,
+      bilanzAbJahr: schema.company.bilanzAbJahr,
+      bilanzEinstieg: schema.company.bilanzEinstieg,
+    })
     .from(schema.company)
     .where(eq(schema.company.id, 1));
   // Sonderumsätze verwenden denselben Plan, aber keine Zahlungsereignisse (§ 18b UStG).
@@ -228,7 +233,7 @@ export async function loadAdvanceVatPlan(reference: Pick<Invoice, "id">, q: Db |
     changes,
     postingChanges: special ? advanceVatDifference(normalWriteOffs, changes) : changes,
     balanceChanges:
-      original.advanceAccounting === "deferred" && bilanziert(company!.rechtsform)
+      original.advanceAccounting === "deferred" && gewinnermittlungImJahr(company!, Number(original.issueDate.slice(0, 4))) === "bilanz"
         ? advanceBalancePlan(
             total,
             [...events, ...performance.balance],

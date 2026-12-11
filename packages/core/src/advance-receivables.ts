@@ -52,7 +52,7 @@ export interface AdvanceReceivables {
   netAdvances: Cents;
 }
 
-function origin(invoice: DeferredInvoice, byId: ReadonlyMap<string, DeferredInvoice>): DeferredInvoice {
+export function advanceInvoiceOrigin(invoice: DeferredInvoice, byId: ReadonlyMap<string, DeferredInvoice>): DeferredInvoice {
   const seen = new Set<string>();
   let current = invoice;
   while (current.correctsId || current.replacesInvoiceId) {
@@ -147,7 +147,7 @@ export function advanceReceivables(
 ): AdvanceReceivables {
   const result: AdvanceReceivables = { positions: [], invoiceIds: invoices.map((i) => i.id).sort(), receivables: 0, requests: 0, unbilled: 0, netAdvances: 0 };
   const byId = new Map(invoices.map((i) => [i.id, i]));
-  const origins = new Map(invoices.map((i) => [i.id, origin(i, byId).id]));
+  const origins = new Map(invoices.map((i) => [i.id, advanceInvoiceOrigin(i, byId).id]));
   const payments = settlements.filter((s) => s.date <= cutoff);
   for (const original of invoices.filter((i) => !i.correctsId && !i.replacesInvoiceId)) {
     const members = invoices.filter((i) => origins.get(i.id) === original.id);

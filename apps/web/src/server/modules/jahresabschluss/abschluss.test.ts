@@ -34,13 +34,13 @@ describe.skipIf(!testDatabaseUrl)("Jahresabschluss (Postgres)", () => {
               ${kontenrahmen}, ${versteuerung}, ${rechtsform})`;
   }
 
-  async function book(date: string, lines: [string, number, number][]) {
+  async function book(date: string, lines: [string, number, number][], sourceType: "document" | "manuell" = "document") {
     const { withActor } = await import("../../db/actor.ts");
     return withActor(actor, async (tx) =>
       ledger.post(tx, await ledger.openBooks(tx), {
         date,
         description: "Test",
-        sourceType: "document",
+        sourceType,
         sourceId: crypto.randomUUID(),
         lines: lines.map(([account, debit, credit]) => ({ account, debit, credit, taxCode: null })),
       }),
@@ -147,7 +147,7 @@ describe.skipIf(!testDatabaseUrl)("Jahresabschluss (Postgres)", () => {
     await expect(abschluss.closeYear(actor, 2026, today)).rejects.toThrow("Ein Beleg mit Datum in 2026 ist noch nicht gebucht");
 
     await setup("einzelunternehmen", "SKR04");
-    await expect(abschluss.closeYear(actor, 2026, today)).rejects.toThrow("nur in GmbH und UG");
+    await expect(abschluss.closeYear(actor, 2026, today)).rejects.toThrow("Bilanzierung im gewählten Jahr");
     expect((await abschluss.jahresabschluss(2026, today)).kapitalgesellschaft).toBe(false);
   });
 
@@ -179,5 +179,47 @@ describe.skipIf(!testDatabaseUrl)("Jahresabschluss (Postgres)", () => {
       { tone: "fehler", text: "Aktiva und Passiva stimmen nicht überein." },
       { tone: "fehler", text: expect.stringContaining("Saldenvortragskonten 9000 bis 9009 sind zusammen nicht ausgeglichen") },
     ]);
+  });
+  it.each(["SKR03", "SKR04"] as const)("%s: bilanzierendes Einzelunternehmen behält Privatkonten und die Jahressperre", async (kr) => {
+    await setup("einzelunternehmen", kr);
+    await sql`update company set bilanz_ab_jahr=2026, bilanz_einstieg='wechsel'`;
+    const bank = kr === "SKR03" ? "1200" : "1800";
+    const kapital = kr === "SKR03" ? "0881" : "2011";
+    const privat = kr === "SKR03" ? "1800" : "2100";
+    await manual.createManualEntry(
+      actor,
+      {
+        kind: "eroeffnung",
+        date: "2026-01-01",
+        description: "Geprüfte Eröffnung",
+        lines: [
+          { account: bank, debit: 100_000, credit: 0 },
+          { account: kapital, debit: 0, credit: 100_000 },
+        ],
+      },
+      today,
+    );
+    const entnahme = await book(
+      "2026-02-01",
+      [
+        [privat, 10_000, 0],
+        [bank, 0, 10_000],
+      ],
+      "manuell",
+    );
+    const result = await abschluss.jahresabschluss(2026, today);
+    expect(result.bilanzierend).toBe(true);
+    expect(result.kapitalgesellschaft).toBe(false);
+    if (!result.bilanzierend) throw new Error("Bilanz erwartet");
+    expect(result.report.aktiva).toBe(result.report.passiva);
+    expect(result.report.jahresergebnis).toBe(0);
+    await abschluss.closeYear(actor, 2026, today);
+    await expect(manual.reverseManualEntry(actor, entnahme)).rejects.toThrow(/abgeschlossen/);
+    await expect(
+      book("2026-12-31", [
+        [privat, 1, 0],
+        [bank, 0, 1],
+      ]),
+    ).rejects.toThrow(/abgeschlossen/);
   });
 });

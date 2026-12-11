@@ -2,7 +2,9 @@ import {
   ACCOUNTS,
   carryForward,
   resolveOwnAccount,
-  bilanziert,
+  gewinnermittlungImJahr,
+  einzelunternehmerVortrag,
+  isEinzelunternehmen,
   type Cents,
   type KontenblattZeile,
   type Kontenrahmen,
@@ -27,7 +29,7 @@ export class LedgerError extends UserError {}
 
 /** Was eine Buchung von den Firmendaten braucht; der Tag der Regelbesteuerung bestimmt den Stand am Buchungstag mit (#2772) */
 const BOOKS = ["kontenrahmen", "rechtsform", "versteuerung", "kleinunternehmer", "regelbesteuerungAb"] as const;
-export type Books = Pick<Company, (typeof BOOKS)[number]>;
+export type Books = Pick<Company, (typeof BOOKS)[number]> & Partial<Pick<Company, "bilanzAbJahr" | "bilanzEinstieg">>;
 
 /** Firmendaten für Buchungen, gelesen in der buchenden Transaktion */
 export async function openBooks(tx: Tx): Promise<Company> {
@@ -113,8 +115,12 @@ export async function post(tx: Tx, books: Books, posting: Posting): Promise<stri
     })
     .returning({ id: schema.journalEntries.id });
   const current = await loadCompany(tx);
-  if (BOOKS.some((feld) => current[feld] !== books[feld])) {
-    throw new LedgerError("Kontenrahmen, Rechtsform, Versteuerung oder Kleinunternehmer wurden gerade geändert. Bitte noch einmal buchen.");
+  if (
+    BOOKS.some((feld) => current[feld] !== books[feld]) ||
+    current.bilanzAbJahr !== (books.bilanzAbJahr ?? null) ||
+    current.bilanzEinstieg !== (books.bilanzEinstieg ?? null)
+  ) {
+    throw new LedgerError("Kontenrahmen, Rechtsform, Gewinnermittlung, Versteuerung oder Kleinunternehmer wurden gerade geändert. Bitte noch einmal buchen.");
   }
   // Noch einmal unter der Sperre der Hash-Kette, die das Einfügen genommen hat: Erst jetzt sieht die Prüfung eine Eröffnung
   // oder Buchung, die eine andere Transaktion inzwischen festgeschrieben hat
@@ -155,18 +161,24 @@ const OPENING_SOURCE = "eroeffnung" as const;
  */
 async function openingBalances(start: string, q: Db | Tx = db): Promise<{ kontenrahmen: Kontenrahmen; balances: Map<string, Cents> }> {
   const company = await loadCompany(q);
-  if (!bilanziert(company.rechtsform)) return { kontenrahmen: company.kontenrahmen, balances: new Map() };
+  if (gewinnermittlungImJahr(company, Number(start.slice(0, 4))) !== "bilanz") return { kontenrahmen: company.kontenrahmen, balances: new Map() };
   const e = schema.journalEntries;
   const l = schema.journalLines;
   const rows = await q
     .select({ account: l.account, saldo: sql<string>`sum(${l.debit} - ${l.credit})` })
     .from(l)
     .innerJoin(e, eq(l.entryId, e.id))
-    .where(and(lt(e.date, start), eq(e.kontenrahmen, company.kontenrahmen)))
+    .where(
+      and(
+        lt(e.date, start),
+        eq(e.kontenrahmen, company.kontenrahmen),
+        company.bilanzAbJahr !== null ? gte(e.date, `${company.bilanzAbJahr}-01-01`) : undefined,
+      ),
+    )
     .groupBy(l.account);
   return {
     kontenrahmen: company.kontenrahmen,
-    balances: carryForward(
+    balances: (isEinzelunternehmen(company.rechtsform) ? einzelunternehmerVortrag : carryForward)(
       company.kontenrahmen,
       rows.map((r) => ({ account: r.account, saldo: Number(r.saldo) })),
     ),

@@ -5,7 +5,7 @@ import { roundHalfAwayFromZero, type Cents } from "./money.ts";
 import { resolveOwnAccount } from "./own-accounts.ts";
 import { ACCOUNTS, type ExpenseCategory, type Kontenrahmen, type PostingLine } from "./posting.ts";
 import { isKapitalgesellschaft, type Rechtsform } from "./rechtsform.ts";
-import { bilanziert } from "./gewinnermittlung.ts";
+import { bilanziert, type Gewinnermittlungsart } from "./gewinnermittlung.ts";
 
 /*
  * Freie Buchungen mit Steuerschlüssel (#502; docs/adr/journal-als-quelle.md, Entscheidung 4): eine manuelle Buchung, deren
@@ -18,6 +18,8 @@ import { bilanziert } from "./gewinnermittlung.ts";
 export interface FreieBuchungKontext {
   kontenrahmen: Kontenrahmen;
   rechtsform: Rechtsform;
+  /** Bereits am Buchungstag aufgelöst; ohne Angabe gilt das bisherige Verfahren der Rechtsform. */
+  gewinnermittlung?: Gewinnermittlungsart;
   /** Kleinunternehmer am Buchungstag: dann keine Umsatzsteuer (§ 19 Abs. 1 UStG) */
   kleinunternehmer: boolean;
   /** Eigene Sachkonten (#270) des Kontenrahmens: Nummer → Elternkategorie; sie haben die Zeile der EÜR ihrer Elternkategorie */
@@ -33,7 +35,7 @@ export function freieBuchungFindings(lines: readonly ManualLine[], k: FreieBuchu
   const findings: ManualFinding[] = [];
   const mitSchluessel = lines.some((l) => l.taxCode);
   const gmbh = isKapitalgesellschaft(k.rechtsform);
-  const bilanz = bilanziert(k.rechtsform);
+  const bilanz = (k.gewinnermittlung ?? (bilanziert(k.rechtsform) ? "bilanz" : "euer")) === "bilanz";
   if (mitSchluessel && k.kleinunternehmer) findings.push({ text: "Als Kleinunternehmer bucht Haben keine Umsatzsteuer (§ 19 Abs. 1 UStG)" });
   const erfolg = (account: string) => kontoart(k.kontenrahmen, account) !== "bestand";
   for (const [row, line] of lines.entries()) {

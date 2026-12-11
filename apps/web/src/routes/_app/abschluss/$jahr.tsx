@@ -30,7 +30,7 @@ export const Route = createFileRoute("/_app/abschluss/$jahr")({
 });
 
 type Data = Awaited<ReturnType<typeof getJahresabschluss>>;
-type Kapitalgesellschaft = Extract<Data, { kapitalgesellschaft: true }>;
+type Kapitalgesellschaft = Extract<Data, { bilanzierend: true }>;
 
 function AbschlussPage() {
   const data = Route.useLoaderData();
@@ -59,7 +59,7 @@ function AbschlussPage() {
           </Zeitraumwahl>
         </div>
       </div>
-      {data.kapitalgesellschaft ? (
+      {data.bilanzierend ? (
         <Report data={data} />
       ) : (
         <p className="muted" style={{ maxWidth: 760 }}>

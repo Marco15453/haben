@@ -3,7 +3,7 @@ import {
   SACHENTNAHME_KONTEN,
   freieBuchungPosting,
   type FreierSteuerschluessel,
-  bilanziert,
+  gewinnermittlungImJahr,
   isKapitalgesellschaft,
   MANUAL_MAX_LINES,
   manualFindingTexts,
@@ -192,7 +192,7 @@ function ManualEntryForm({ data }: { data: Data }) {
   const { rows, update, addRow, entfernen, uebernehmen } = useZeilen();
 
   const gmbh = isKapitalgesellschaft(data.rechtsform);
-  const bilanz = bilanziert(data.rechtsform);
+  const bilanz = gewinnermittlungImJahr(data, Number(date.slice(0, 4))) === "bilanz";
   // Steuerschlüssel gibt es für Umbuchungen, nicht als Kleinunternehmer (§ 19 Abs. 1 UStG)
   const mitSchluesseln = kind === "umbuchung" && !data.kleinunternehmer;
   const lines: ManualLine[] = rows.map((r) => ({
@@ -203,7 +203,7 @@ function ManualEntryForm({ data }: { data: Data }) {
   }));
   const mitSchluessel = lines.some((l) => l.taxCode);
   const gesellschafter = useGesellschafter(data, lines);
-  const findings = buchungsMeldungen(rows, lines, data, kind);
+  const findings = buchungsMeldungen(rows, lines, data, kind, date);
   const { zellen, buchung } = buchungsFehler(rows, findings);
   const sum = (side: "debit" | "credit") => lines.reduce((s, l) => s + (Number.isFinite(l[side]) ? l[side] : 0), 0);
   const touched = rows.some((r) => r.account || r.accountText || r.debit || r.credit);

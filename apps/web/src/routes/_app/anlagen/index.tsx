@@ -1,4 +1,4 @@
-import { currentYear, ASSET_KINDS, ASSET_METHODS, formatEuro, bilanziert, nutztHandelsplan, isKapitalgesellschaft } from "@haben/core";
+import { currentYear, ASSET_KINDS, ASSET_METHODS, formatEuro, gewinnermittlungImJahr, nutztHandelsplan, isKapitalgesellschaft } from "@haben/core";
 import { Link, createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -36,9 +36,9 @@ function AssetsPage() {
   const { busy, notice, setNotice, run } = useAction();
   const { year, assets } = data;
   // Private Kfz-Nutzung und EÜR gibt es nur im Einzelunternehmen; in GmbH und UG ist die Privatnutzung Arbeitslohn
-  const { rechtsform } = Route.useRouteContext();
+  const { rechtsform, bilanzAbJahr, bilanzEinstieg } = Route.useRouteContext();
   const person = !isKapitalgesellschaft(rechtsform);
-  const euer = !bilanziert(rechtsform);
+  const euer = gewinnermittlungImJahr({ rechtsform, bilanzAbJahr, bilanzEinstieg }, year) === "euer";
   const handelsplan = nutztHandelsplan(rechtsform);
 
   const zurueck = jahrSchritt(year, -1);

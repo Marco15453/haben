@@ -3249,6 +3249,13 @@
       "when": 1796908413986,
       "tag": "0463_vermerk_alte_buchhaltung",
       "breakpoints": true
+    },
+    {
+      "idx": 464,
+      "version": "7",
+      "when": 1796978165399,
+      "tag": "0464_gewinnermittlung_je_jahr",
+      "breakpoints": true
     }
   ]
 }

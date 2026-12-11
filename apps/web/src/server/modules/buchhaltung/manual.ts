@@ -4,7 +4,7 @@ import {
   type FreierSteuerschluessel,
   freieBuchungIssues,
   freieBuchungPosting,
-  bilanziert,
+  gewinnermittlungImJahr,
   manualPosting,
   manualPostingIssues,
   MANUAL_MAX_LINES,
@@ -72,17 +72,20 @@ export async function createManualEntry(actor: string, input: ManualEntryInput, 
   if (parsed.date > today) throw new ManualEntryError("Das Datum liegt in der Zukunft.");
   return withActor(actor, async (tx) => {
     const books = await openBooks(tx);
-    const bilanz = bilanziert(books.rechtsform);
+    const gewinnermittlung = gewinnermittlungImJahr(books, Number(parsed.date.slice(0, 4)));
+    const bilanz = gewinnermittlung === "bilanz";
     if (!bilanz && parsed.kind === "eroeffnung") {
-      throw new ManualEntryError("Eröffnungsbuchungen gibt es nur für GmbH und UG; im Einzelunternehmen rechnet die EÜR aus Rechnungen und Belegen.");
+      throw new ManualEntryError("Eröffnungsbuchungen setzen Bilanzierung im Buchungsjahr voraus; bei der EÜR werden keine Bestände vorgetragen.");
     }
-    const issues = manualPostingIssues(parsed.lines, books.kontenrahmen, books.rechtsform, parsed.kind);
+    const issues = manualPostingIssues(parsed.lines, books.kontenrahmen, books.rechtsform, parsed.kind, gewinnermittlung);
     if (parsed.kind === "eroeffnung") issues.push(...(await openingIssues(tx, parsed.date)));
     const mitSchluessel = parsed.lines.some((l) => l.taxCode);
     if (!bilanz || mitSchluessel) {
       const kleinunternehmer = (await kleinunternehmerHistory(tx))(parsed.date);
       const eigene = await loadOwnAccountParents(books.kontenrahmen, tx);
-      issues.push(...freieBuchungIssues(parsed.lines, { kontenrahmen: books.kontenrahmen, rechtsform: books.rechtsform, kleinunternehmer, eigene }));
+      issues.push(
+        ...freieBuchungIssues(parsed.lines, { kontenrahmen: books.kontenrahmen, rechtsform: books.rechtsform, gewinnermittlung, kleinunternehmer, eigene }),
+      );
       if (await periodReported(tx, parsed.date)) issues.push("Der Zeitraum des Datums ist schon gemeldet; die Buchung gehört in den laufenden Zeitraum");
     }
     if (issues.length > 0) throw new ManualEntryError(`${issues.join(". ")}.`);
@@ -178,7 +181,7 @@ export async function reverseManualEntry(actor: string, entryId: string, checkCa
       await checkCash(tx, entry.date, -kasse);
     }
     if (entry.sourceType === "eroeffnung") await assertNoDependents(tx, entry.id);
-    const frei = entry.sourceType === "manuell" && (!bilanziert(books.rechtsform) || lines.some((l) => l.taxCode));
+    const frei = entry.sourceType === "manuell" && (gewinnermittlungImJahr(books, Number(entry.date.slice(0, 4))) === "euer" || lines.some((l) => l.taxCode));
     const laufend = frei && (entry.kontenrahmen !== books.kontenrahmen || (await periodReported(tx, entry.date)));
     const zeilen = laufend ? zeilenImKontenrahmen(entry.kontenrahmen, books.kontenrahmen, lines) : lines;
     if (!zeilen) {

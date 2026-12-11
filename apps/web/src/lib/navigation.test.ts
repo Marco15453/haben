@@ -30,7 +30,7 @@ describe("navLinkSichtbar", () => {
     ["gmbh", ["/ausschuettungen", "/abschluss"]],
     ["ug", ["/ausschuettungen", "/abschluss"]],
   ])("behält die rechtsformabhängigen Seiten für %s unverändert (#418)", (rechtsform, erwartet) => {
-    const kontext = { ...navRechtsform(rechtsform), hatMitarbeiter: false };
+    const kontext = { ...navRechtsform({ rechtsform }, 2026), hatMitarbeiter: false };
     const seiten = sichtbareNavGruppen(NAV_GROUPS, kontext).flatMap((g) => g.links.map((l) => l.to));
     expect(seiten.filter((to) => ["/pauschalen", "/ausschuettungen", "/abschluss"].includes(to))).toEqual(erwartet);
     const palette = sichtbareNavSeiten({ ...kontext, inhaber: true, eigeneSeiten: [] }).map((s) => s.to);

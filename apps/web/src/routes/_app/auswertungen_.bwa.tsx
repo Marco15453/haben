@@ -4,7 +4,6 @@ import {
   FORM43_ZEILEN,
   bwaZeitraumText,
   formatEuro,
-  bilanziert,
   type Form01Zeile,
   type Form43Zeile,
   type Vergleich,
@@ -43,16 +42,16 @@ export const Route = createFileRoute("/_app/auswertungen_/bwa")({
   validateSearch: bwaSuche,
   // „leer“ filtert nur die Anzeige: kein neuer Aufruf beim Umschalten
   loaderDeps: ({ search: { leer: _leer, ...deps } }) => deps,
-  loader: async ({ deps, context }) => {
+  loader: async ({ deps }) => {
     const { zeitraum, vergleich } = auswahl(deps);
     // GmbH und UG: Form 01, eine Zeile öffnet ihre Konten; sonst Form 43 mit Vorgängen und „Warum?“
-    const form01 = bilanziert(context.rechtsform);
+    const bericht = await getBwa({ data: { zeitraum, vergleich } });
+    const form01 = bericht.kapitalgesellschaft;
     const zeile43 = !form01 && (FORM43_ZEILEN as readonly string[]).includes(deps.zeile ?? "") ? (deps.zeile as Form43Zeile) : undefined;
     const zeile01 = form01 && (FORM01_ZEILEN as readonly string[]).includes(deps.zeile ?? "") ? (deps.zeile as Form01Zeile) : undefined;
-    const [bericht, details, warum, konten] = await Promise.all([
-      getBwa({ data: { zeitraum, vergleich } }),
+    const [details, warum, konten] = await Promise.all([
       zeile43 ? getBwaZeile({ data: { zeitraum, zeile: zeile43 } }) : null,
-      zeile43 && vergleich !== "keiner" ? getBwaWarum({ data: { zeitraum, vergleich, zeile: zeile43 } }) : null,
+      zeile43 && vergleich !== "keiner" && bericht.vergleich ? getBwaWarum({ data: { zeitraum, vergleich, zeile: zeile43 } }) : null,
       zeile01 ? getBwaKonten({ data: { zeitraum, zeile: zeile01 } }) : null,
     ]);
     return { bericht, details, warum, konten };

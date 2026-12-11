@@ -32,6 +32,7 @@ export * from "./document-split.ts";
 export * from "./kontakt-historie.ts";
 export * from "./rechtsform.ts";
 export * from "./gewinnermittlung.ts";
+export * from "./inhaberkapital.ts";
 export * from "./gbr.ts";
 export * from "./geschaeftsbrief.ts";
 export * from "./manual.ts";

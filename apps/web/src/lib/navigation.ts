@@ -1,5 +1,5 @@
 import { type SettingsArea, settingsAreas } from "./settings-areas.ts";
-import { ACCENT_PATTERN, bilanziert, isKapitalgesellschaft, inkOnAccent, needsEdgeOnNav, type Rechtsform } from "@haben/core";
+import { ACCENT_PATTERN, gewinnermittlungImJahr, isKapitalgesellschaft, inkOnAccent, needsEdgeOnNav, type Gewinnermittlungsbeginn } from "@haben/core";
 import type { IconName } from "../components/Icon.tsx";
 import { STEUERBERATUNG_START } from "./rollen.ts";
 import { ausgeblendeteSeiten } from "./bereiche.ts";
@@ -25,8 +25,8 @@ export interface NavKontext {
 }
 
 /** Navigation und Schnellsuche verwenden dieselben getrennten Rechtsform- und Bilanzbedingungen. */
-export function navRechtsform(rechtsform: Rechtsform): Pick<NavKontext, "gesellschaft" | "bilanz" | "gbr"> {
-  return { gesellschaft: isKapitalgesellschaft(rechtsform), bilanz: bilanziert(rechtsform), gbr: rechtsform === "gbr" };
+export function navRechtsform(firma: Gewinnermittlungsbeginn, jahr: number): Pick<NavKontext, "gesellschaft" | "bilanz" | "gbr"> {
+  return { gesellschaft: isKapitalgesellschaft(firma.rechtsform), bilanz: gewinnermittlungImJahr(firma, jahr) === "bilanz", gbr: firma.rechtsform === "gbr" };
 }
 
 export function navLinkSichtbar(link: NavBedingung & { to?: string }, { gesellschaft, bilanz, gbr, hatMitarbeiter, ausgeblendet = [] }: NavKontext): boolean {

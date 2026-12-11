@@ -1,4 +1,4 @@
-import { ASSET_ACCOUNTS, type Cents, type Kontenrahmen, formatEuro, bilanziert, periodKey, type VatPeriod } from "@haben/core";
+import { ASSET_ACCOUNTS, type Cents, type Kontenrahmen, formatEuro, gewinnermittlungImJahr, periodKey, type VatPeriod } from "@haben/core";
 import { and, desc, gte, lt, ne, sql } from "drizzle-orm";
 import { depreciationForEuer, listAssets } from "../buchhaltung/index.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
@@ -226,9 +226,12 @@ export async function euerAbgleich(year: number, q: Db | Tx = db): Promise<Abgle
   });
   const zeilen: AbgleichZeile[] = [];
   const hinweise: string[] = [];
-  const [firma] = await q.select({ rechtsform: schema.company.rechtsform }).from(schema.company).limit(1);
+  const [firma] = await q
+    .select({ rechtsform: schema.company.rechtsform, bilanzAbJahr: schema.company.bilanzAbJahr, bilanzEinstieg: schema.company.bilanzEinstieg })
+    .from(schema.company)
+    .limit(1);
   // Nur im Einzelunternehmen: GmbH und UG bilanzieren und machen keine EÜR
-  const euerAusDemJournal = !firma || !bilanziert(firma.rechtsform);
+  const euerAusDemJournal = !firma || gewinnermittlungImJahr(firma, year) !== "bilanz";
   const ausJournal = euerAusDemJournal ? await euerAusJournal(year, q) : null;
   if (ausJournal && ausJournal.ungeklaerteImporte > 0)
     hinweise.push(

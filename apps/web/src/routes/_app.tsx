@@ -32,6 +32,8 @@ function appKontext(state: AuthState, user: NonNullable<AuthState["user"]>) {
     oidc: state.oidc,
     betreiber: state.betreiber,
     rechtsform: state.rechtsform ?? "einzelunternehmen",
+    bilanzAbJahr: state.bilanzAbJahr,
+    bilanzEinstieg: state.bilanzEinstieg,
     kontenrahmen: state.kontenrahmen ?? "SKR03",
     eigeneSeiten: state.eigeneSeiten,
     hatMitarbeiter: state.hatMitarbeiter,
@@ -203,8 +205,9 @@ function useSsoKonto(user: AppKontext["user"]) {
 }
 
 function AppLayout() {
-  const { user, rechtsform, eigeneSeiten, hatMitarbeiter, ausgeblendet, firmen, firmenportal, firma, oidc, betreiber } = Route.useRouteContext();
-  const { gesellschaft, bilanz, gbr } = navRechtsform(rechtsform);
+  const { user, rechtsform, bilanzAbJahr, bilanzEinstieg, eigeneSeiten, hatMitarbeiter, ausgeblendet, firmen, firmenportal, firma, oidc, betreiber } =
+    Route.useRouteContext();
+  const { gesellschaft, bilanz, gbr } = navRechtsform({ rechtsform, bilanzAbJahr, bilanzEinstieg }, currentYear());
   const inhaber = user.role === "inhaber";
   const groups = inhaber ? NAV_GROUPS : STEUERBERATUNG_NAV;
   const router = useRouter();

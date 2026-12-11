@@ -1,4 +1,13 @@
-import { abschluss, carryForward, bilanziert, isKapitalgesellschaft, kapgSteuern, type Abschluss, type KapgSteuern, type Kontenrahmen } from "@haben/core";
+import {
+  abschluss,
+  carryForward,
+  gewinnermittlungImJahr,
+  isKapitalgesellschaft,
+  kapgSteuern,
+  type Abschluss,
+  type KapgSteuern,
+  type Kontenrahmen,
+} from "@haben/core";
 import { datevSachkontenSalden, datevSalden, datevSteuerHinweise, hasOpeningBalances, type DatevSaldenBooking } from "@haben/import";
 import { eq, lte, sql } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
@@ -105,7 +114,7 @@ function hinweise(kontenrahmen: Kontenrahmen, year: number, inYear: Row[], vortr
 export async function datevAbschluss(year: number): Promise<DatevAbschluss | null> {
   await refreshOwnAccountNames();
   const company = await loadCompany();
-  if (!bilanziert(company.rechtsform)) return null;
+  if (gewinnermittlungImJahr(company, year) !== "bilanz") return null;
   const rows = await bookingsUntil(year);
   const start = `${year}-01-01`;
   const inYear = rows.filter((r) => r.date >= start);

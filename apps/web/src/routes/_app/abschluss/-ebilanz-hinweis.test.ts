@@ -29,7 +29,7 @@ import type { getJahresabschluss } from "../../../server/functions/abschluss.ts"
 import { Route } from "./$jahr.tsx";
 
 type Daten = Awaited<ReturnType<typeof getJahresabschluss>>;
-type Kapitalgesellschaft = Extract<Daten, { kapitalgesellschaft: true }>;
+type Kapitalgesellschaft = Extract<Daten, { bilanzierend: true }>;
 
 const HINWEIS = renderToStaticMarkup(createElement(EricHinweis));
 const SENDEKASTEN = "E-Bilanz übermitteln";
@@ -49,6 +49,7 @@ const gmbh = (year: number, rechtsform: "gmbh" | "ug", status: Kapitalgesellscha
   today: `${year + 2}-03-01`,
   rechtsform,
   kapitalgesellschaft: true,
+  bilanzierend: true,
   beschluss: null,
   kontenrahmen: "SKR03",
   name: "Muster GmbH",
@@ -92,6 +93,7 @@ describe("Jahresabschluss: Hinweis bei fehlendem ERiC", () => {
       today: "2026-03-01",
       rechtsform: "einzelunternehmen",
       kapitalgesellschaft: false,
+      bilanzierend: false,
       beschluss: null,
       vermerke: [],
       restlaufzeiten: null,

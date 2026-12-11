@@ -125,6 +125,17 @@ describe.skipIf(!testDatabaseUrl)("Restlaufzeiten neuer Anzahlungs- und Schlussk
     return view!.jahr.zeilen.find((row) => row.account === ACCOUNTS[frame].forderungen);
   }
 
+  it("behält eine vor dem Bilanzbeginn markierte EÜR-Rechnung in der normalen langen Forderung", async () => {
+    await sql`update company set rechtsform='einzelunternehmen', bilanz_ab_jahr=2027, bilanz_einstieg='wechsel'`;
+    const alt = await invoice({ date: "2026-12-01", dueDate: "2030-06-30", gross: 50_000, marker: "deferred", performance: "2027-01-02" });
+    const a = ACCOUNTS[frame];
+    await book("2027-01-01", alt.id, [
+      [a.forderungen, 50_000, 0],
+      ["0881", 0, 50_000],
+    ]);
+    expect(await receivables(2027)).toMatchObject({ betrag: 50_000, vorschlag: 50_000, eingabe: true });
+  });
+
   it("eine lange unbezahlte oder teilbezahlte Anforderung macht einen anderen kurzen Forderungssaldo nicht langfristig", async () => {
     const a = ACCOUNTS[frame];
     const short = await invoice({ date: "2025-11-01", dueDate: "2026-01-01", gross: 100_000 });

@@ -1,4 +1,4 @@
-import { RECHTSFORMEN, bilanziert, isKapitalgesellschaft } from "@haben/core";
+import { RECHTSFORMEN, isKapitalgesellschaft } from "@haben/core";
 import { Link, createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
 import { GewstSection, KapgAngaben, KapgGemeinsameHinweise, KstSection } from "../../../components/KapgErklaerungen.tsx";
 import { EricHinweis } from "../../../components/EricHinweis.tsx";
@@ -30,7 +30,7 @@ function AnnualPage() {
   const vor = jahrSchritt(data.year, 1);
   // GmbH und UG: Körperschaftsteuer statt Einkommensteuer, Bilanz statt EÜR; hier bleibt die Umsatzsteuer
   const gesellschaft = isKapitalgesellschaft(data.rechtsform);
-  const bilanz = bilanziert(data.rechtsform);
+  const bilanz = data.gewinnermittlung === "bilanz";
 
   return (
     <>
