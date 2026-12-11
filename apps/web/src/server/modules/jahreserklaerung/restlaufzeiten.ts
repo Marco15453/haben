@@ -1,7 +1,7 @@
 import {
   bilanzVermerke,
   ebilanzRestlaufzeiten,
-  isKapitalgesellschaft,
+  bilanziert,
   restlaufzeitAbgleich,
   restlaufzeitZeilen,
   vermerkKonten,
@@ -155,7 +155,7 @@ function block(kontenrahmen: Kontenrahmen, s: Stichtag): RestlaufzeitBlock {
  */
 export async function restlaufzeitenAnsicht(year: number): Promise<RestlaufzeitenAnsicht | null> {
   const company = await loadCompany();
-  if (!isKapitalgesellschaft(company.rechtsform)) return null;
+  if (!bilanziert(company.rechtsform)) return null;
   const s = await stichtage(year, company.kontenrahmen);
   if (s.jahr.zeilen.length === 0 && (s.vorjahr?.zeilen.length ?? 0) === 0) return null;
   return {
@@ -183,7 +183,7 @@ function pruefe(s: Stichtag, eingaben: readonly { account: string; ueber1Jahr: C
 /** Bestätigt die Restlaufzeiten des Jahres und, falls die Bilanz eine hat, der Vorjahresspalte */
 export async function saveRestlaufzeiten(actor: string, year: number, input: RestlaufzeitenInput): Promise<void> {
   const company = await loadCompany();
-  if (!isKapitalgesellschaft(company.rechtsform)) throw new RestlaufzeitError("Restlaufzeiten gibt es nur im Jahresabschluss von GmbH und UG.");
+  if (!bilanziert(company.rechtsform)) throw new RestlaufzeitError("Restlaufzeiten gibt es nur im Jahresabschluss von GmbH und UG.");
   const parsed = restlaufzeitenSchema.parse(input);
   const s = await stichtage(year, company.kontenrahmen);
   const data = { jahr: pruefe(s.jahr, parsed.jahr), vorjahr: s.vorjahr ? pruefe(s.vorjahr, parsed.vorjahr) : null };

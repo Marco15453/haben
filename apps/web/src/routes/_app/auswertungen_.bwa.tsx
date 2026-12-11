@@ -4,7 +4,7 @@ import {
   FORM43_ZEILEN,
   bwaZeitraumText,
   formatEuro,
-  isKapitalgesellschaft,
+  bilanziert,
   type Form01Zeile,
   type Form43Zeile,
   type Vergleich,
@@ -46,7 +46,7 @@ export const Route = createFileRoute("/_app/auswertungen_/bwa")({
   loader: async ({ deps, context }) => {
     const { zeitraum, vergleich } = auswahl(deps);
     // GmbH und UG: Form 01, eine Zeile öffnet ihre Konten; sonst Form 43 mit Vorgängen und „Warum?“
-    const form01 = isKapitalgesellschaft(context.rechtsform);
+    const form01 = bilanziert(context.rechtsform);
     const zeile43 = !form01 && (FORM43_ZEILEN as readonly string[]).includes(deps.zeile ?? "") ? (deps.zeile as Form43Zeile) : undefined;
     const zeile01 = form01 && (FORM01_ZEILEN as readonly string[]).includes(deps.zeile ?? "") ? (deps.zeile as Form01Zeile) : undefined;
     const [bericht, details, warum, konten] = await Promise.all([

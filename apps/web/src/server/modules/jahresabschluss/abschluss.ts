@@ -1,4 +1,4 @@
-import { abschluss, isKapitalgesellschaft, offeneVortragskonten, type Abschluss, type Bundesland } from "@haben/core";
+import { abschluss, bilanziert, offeneVortragskonten, type Abschluss, type Bundesland } from "@haben/core";
 import { and, count, eq, gte, lt, ne, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
@@ -95,7 +95,7 @@ async function ledgerReport(year: number, kontenrahmen: Parameters<typeof accoun
 /** Bilanz, GuV, offene Punkte und Stand des Abschlusses für ein Jahr; nur GmbH und UG */
 export async function jahresabschluss(year: number, today: string, q: Db | Tx = db) {
   const company = await loadCompany(q);
-  if (!isKapitalgesellschaft(company.rechtsform)) return { year, rechtsform: company.rechtsform, kapitalgesellschaft: false as const };
+  if (!bilanziert(company.rechtsform)) return { year, rechtsform: company.rechtsform, kapitalgesellschaft: false as const };
   const { report, names } = await ledgerReport(year, company.kontenrahmen, q);
   const status = await closingStatus(year, q);
   const yearOver = `${year}-12-31` < today;
@@ -123,7 +123,7 @@ export async function closeYear(actor: string, year: number, today: string): Pro
     // Dieselbe Sperre wie Buchungen und der Abschluss-Trigger: Nach der Prüfung darf kein Betrag mehr dazwischenkommen.
     await tx.execute(sql`select haben_lock_audit_chain()`);
     const company = await loadCompany(tx);
-    if (!isKapitalgesellschaft(company.rechtsform)) throw new AbschlussError("Ein Jahr abschließen lässt sich nur in GmbH und UG.");
+    if (!bilanziert(company.rechtsform)) throw new AbschlussError("Ein Jahr abschließen lässt sich nur in GmbH und UG.");
     if (`${year}-12-31` >= today) throw new AbschlussError(`Das Jahr ${year} ist noch nicht vorbei.`);
     if (await closingStatus(year, tx)) throw new AbschlussError(`Das Jahr ${year} ist bereits abgeschlossen.`);
     const blocking = (await openWork(year, tx, company.bundesland)).filter((i) => i.tone === "fehler");

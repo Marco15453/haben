@@ -1,6 +1,7 @@
 import { addDays } from "./holidays.ts";
 import type { Cents } from "./money.ts";
-import { isKapitalgesellschaft, type Rechtsform } from "./rechtsform.ts";
+import type { Rechtsform } from "./rechtsform.ts";
+import { bilanziert } from "./gewinnermittlung.ts";
 
 /*
  * Übernahme offener Posten aus Lexoffice oder sevDesk zum Stichtag: dem letzten Tag der alten Buchhaltung. Gebucht wird
@@ -103,7 +104,7 @@ function at(date: string, fixed: string | null): TakeoverCutoff {
  * Eröffnung bzw. den DATEV-Stapel fest.
  */
 function cutoffOfFirstTakeover(input: TakeoverCutoffInput): TakeoverCutoff | null {
-  if (!input.firstTakeoverDate || isKapitalgesellschaft(input.rechtsform)) return null;
+  if (!input.firstTakeoverDate || bilanziert(input.rechtsform)) return null;
   return at(
     addDays(input.firstTakeoverDate, -1),
     `Die ersten offenen Posten sind zum ${dayOf(input.firstTakeoverDate)} übernommen; alle weiteren kommen zum selben Stichtag, sonst bliebe ein dazwischen bezahlter Posten in Haben offen.`,
@@ -121,7 +122,7 @@ export function takeoverCutoff(input: TakeoverCutoffInput): TakeoverCutoff {
   if (input.openingDate) return at(addDays(input.openingDate, -1), `Die Bücher in Haben beginnen mit der Eröffnung am ${dayOf(input.openingDate)}.`);
   const takenOver = cutoffOfFirstTakeover(input);
   if (takenOver) return takenOver;
-  const kapg = isKapitalgesellschaft(input.rechtsform);
+  const kapg = bilanziert(input.rechtsform);
   if (kapg && input.stapelYear !== null)
     return at(yearEnd(input.stapelYear), `Die Eröffnung aus dem DATEV-Stapel ${input.stapelYear} steht am 1.1.${input.stapelYear + 1}.`);
   if (input.requested) return at(input.requested, null);
@@ -136,7 +137,7 @@ export function takeoverCutoff(input: TakeoverCutoffInput): TakeoverCutoff {
 export function takeoverCutoffIssue(date: string, rechtsform: Rechtsform, today: string): string | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date)) || addDays(date, 0) !== date) return "Der Stichtag ist kein gültiges Datum.";
   if (date >= today) return "Der Stichtag liegt vor heute: Er ist der letzte Tag der alten Buchhaltung.";
-  if (isKapitalgesellschaft(rechtsform) && !date.endsWith("-12-31"))
+  if (bilanziert(rechtsform) && !date.endsWith("-12-31"))
     return "Bei GmbH und UG ist der Stichtag ein 31. Dezember: Die Eröffnung in Haben steht immer am 1. Januar.";
   return null;
 }

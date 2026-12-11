@@ -1,4 +1,4 @@
-import { advanceReceivables, isKapitalgesellschaft, recordedTaxShares, type DeferredSettlement } from "@haben/core";
+import { advanceReceivables, bilanziert, recordedTaxShares, type DeferredSettlement } from "@haben/core";
 import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { invoiceTotalsById } from "./invoice-taxes.ts";
@@ -40,7 +40,7 @@ async function settlementsAt(ids: string[], cutoff: string, q: Db | Tx): Promise
 /** Nur der additive Bilanzweg; Quelle für OPOS, Journalgegenprobe und Restlaufzeiten. */
 export async function advanceReceivablesAt(cutoff: string, q: Db | Tx = db) {
   const [company] = await q.select({ rechtsform: schema.company.rechtsform }).from(schema.company).where(eq(schema.company.id, 1));
-  if (!company || !isKapitalgesellschaft(company.rechtsform)) return advanceReceivables([], [], [], cutoff);
+  if (!company || !bilanziert(company.rechtsform)) return advanceReceivables([], [], [], cutoff);
   const i = schema.invoices;
   const invoices = await q
     .select({

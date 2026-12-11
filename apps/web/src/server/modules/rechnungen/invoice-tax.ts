@@ -1,4 +1,4 @@
-import { advanceUsesPayments, isKapitalgesellschaft, meldetagIgLieferung, type Versteuerung } from "@haben/core";
+import { advanceUsesPayments, bilanziert, meldetagIgLieferung, type Versteuerung } from "@haben/core";
 import { and, eq, isNotNull } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { versteuerungForYear } from "../stammdaten/index.ts";
@@ -230,5 +230,5 @@ export const managedAdvance = (invoice: Reference, q: Db | Tx = db) => invoiceTa
 /** Verfahren einer Rechnung für advancePaymentDateProblem: Versteuerung ihres Steuerjahres und Rechtsform der Firma. */
 export async function paymentProcedure(invoice: Reference, q: Db | Tx = db): Promise<{ versteuerung: Versteuerung; kapitalgesellschaft: boolean }> {
   const [company] = await q.select({ rechtsform: schema.company.rechtsform }).from(schema.company).where(eq(schema.company.id, 1));
-  return { versteuerung: await invoiceTaxReader(q).companyMode(invoice), kapitalgesellschaft: isKapitalgesellschaft(company!.rechtsform) };
+  return { versteuerung: await invoiceTaxReader(q).companyMode(invoice), kapitalgesellschaft: bilanziert(company!.rechtsform) };
 }

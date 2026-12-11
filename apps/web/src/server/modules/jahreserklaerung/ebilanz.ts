@@ -4,7 +4,7 @@ import {
   depreciationAccount,
   ebilanzPosition,
   ebilanzZuordnung,
-  isKapitalgesellschaft,
+  bilanziert,
   restbuchwertKonto,
   toElsterSteuernummer,
   type AnlagenspiegelZeile,
@@ -202,7 +202,7 @@ export async function ebilanzSubmissions(year: number) {
 /** Stand der E-Bilanz eines Jahres für die Abschluss-Seite; null für Einzelunternehmen */
 export async function ebilanzOverview(year: number, today: string) {
   const company = await loadCompany();
-  if (!isKapitalgesellschaft(company.rechtsform)) return null;
+  if (!bilanziert(company.rechtsform)) return null;
   const issues = await ebilanzIssues(year, today, company);
   const [history, vermerke] = await Promise.all([ebilanzSubmissions(year), abschlussVermerke(year)]);
   const sent = history.find((h) => h.kind === "send" && h.ok && h.aktuell) ?? null;
@@ -265,7 +265,7 @@ export function submitEbilanz(actor: string, year: number, client: ElsterClient,
     pin: options.pin,
     vorbereiten: async ({ test, herstellerId }) => {
       const company = await loadCompany();
-      if (!isKapitalgesellschaft(company.rechtsform)) throw new EbilanzSubmitError("Eine E-Bilanz übermittelt Haben nur für GmbH und UG.");
+      if (!bilanziert(company.rechtsform)) throw new EbilanzSubmitError("Eine E-Bilanz übermittelt Haben nur für GmbH und UG.");
       const blocking = (await ebilanzIssues(year, options.today, company)).filter((i) => i.tone === "fehler");
       if (blocking.length > 0) throw new EbilanzSubmitError(blocking.map((i) => i.text).join(" "));
       const { daten, iabStand } = await ebilanzDaten(year, company);

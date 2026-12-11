@@ -12,6 +12,7 @@ import {
   type ScheduleAsset,
   type ScheduleYear,
   iabAbgangZuFrueh,
+  nutztHandelsplan,
   isKapitalgesellschaft,
 } from "@haben/core";
 import { asc, eq, inArray } from "drizzle-orm";
@@ -128,7 +129,7 @@ export async function listAssets(year: number, q: Db | Tx = db, ansatz: "standar
     q,
   );
   const kleinunternehmer = await kleinunternehmerInYear(year, q);
-  const tax = ansatz === "steuerlich" || !isKapitalgesellschaft((await loadCompany(q)).rechtsform);
+  const tax = ansatz === "steuerlich" || !nutztHandelsplan((await loadCompany(q)).rechtsform);
   const minderungen = tax
     ? await iabHerabsetzungen(
         assets.map((asset) => asset.id),
@@ -164,7 +165,7 @@ export async function getAsset(id: string) {
   const booked = (await bookedYears([id])).get(id) ?? [];
   return {
     asset,
-    schedule: scheduleOf(asset, currentYear(), !isKapitalgesellschaft((await loadCompany()).rechtsform), (await iabHerabsetzungen([id])).get(id)),
+    schedule: scheduleOf(asset, currentYear(), !nutztHandelsplan((await loadCompany()).rechtsform), (await iabHerabsetzungen([id])).get(id)),
     bookedYears: booked.sort((a, b) => a - b),
     documentInputVat: asset.documentId ? await documentInputVat(asset.documentId) : null,
   };
@@ -273,7 +274,7 @@ export async function updateAsset(actor: string, id: string, input: z.infer<type
           ...scheduleInput(next, iab),
           specialDepreciation: next.specialDepreciation,
         });
-        if (next.openingDate && !isKapitalgesellschaft(company.rechtsform) && (taxSchedule[0]?.opening ?? 0) !== next.openingBookValue) {
+        if (next.openingDate && !nutztHandelsplan(company.rechtsform) && (taxSchedule[0]?.opening ?? 0) !== next.openingBookValue) {
           throw new AssetUserError("Der übernommene Buchwert muss zum steuerlichen Plan einschließlich der bisherigen Sonder-AfA passen.");
         }
       } catch (error) {
@@ -283,8 +284,8 @@ export async function updateAsset(actor: string, id: string, input: z.infer<type
     }
 
     const bookInput = {
-      ...scheduleInput(next, isKapitalgesellschaft(company.rechtsform) ? 0 : iab),
-      specialDepreciation: isKapitalgesellschaft(company.rechtsform) ? undefined : next.specialDepreciation,
+      ...scheduleInput(next, nutztHandelsplan(company.rechtsform) ? 0 : iab),
+      specialDepreciation: nutztHandelsplan(company.rechtsform) ? undefined : next.specialDepreciation,
     };
     const openingIssue = assetOpeningIssue(next.openingDate, next.acquisitionDate, !booked);
     const issues = [...(openingIssue ? [openingIssue] : []), ...assetIssues(bookInput), ...elektroIssues(next, company.rechtsform)];

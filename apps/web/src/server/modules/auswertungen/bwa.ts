@@ -9,7 +9,7 @@ import {
   form43Anteile,
   heutigesKonto,
   imZeitraum,
-  isKapitalgesellschaft,
+  bilanziert,
   jahreVon,
   kennzahlen,
   kontenblattKonto,
@@ -186,7 +186,7 @@ export async function bwaBerichtMitAnteilen(
   q: Db | Tx = db,
   heute = today(),
 ): Promise<{ bericht: BwaBericht; anteile: Form43Anteil[] | null }> {
-  const kapitalgesellschaft = isKapitalgesellschaft((await loadCompany(q)).rechtsform);
+  const kapitalgesellschaft = bilanziert((await loadCompany(q)).rechtsform);
   const kum = kumuliert(zeitraum);
   const vgl = vergleichszeitraum(zeitraum, vergleich);
   const vglKum = vergleich === "vorjahr" ? kumuliert(vorjahreszeitraum(zeitraum)) : null;
@@ -371,7 +371,7 @@ const angabeZu = (angaben: ReadonlyMap<string, QuellenAngabe>, { rechnungId, bel
  */
 export async function bwaWarum(zeitraum: Zeitraum, vergleich: Vergleich, zeile: Form43Zeile, q: Db | Tx = db): Promise<Warum | null> {
   const vgl = vergleichszeitraum(zeitraum, vergleich);
-  if (!vgl || isKapitalgesellschaft((await loadCompany(q)).rechtsform)) return null;
+  if (!vgl || bilanziert((await loadCompany(q)).rechtsform)) return null;
   const treffer = (await anteile([zeitraum, vgl], q)).filter((a) => a.zeile === zeile && (imZeitraum(zeitraum, a.datum) || imZeitraum(vgl, a.datum)));
   const angaben = await quellenAngaben(treffer, q);
   const jeBuchung = new Map<string, WarumPosten>();

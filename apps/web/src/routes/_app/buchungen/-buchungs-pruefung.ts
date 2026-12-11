@@ -2,7 +2,7 @@ import {
   amountError,
   formatDecimal,
   freieBuchungFindings,
-  isKapitalgesellschaft,
+  bilanziert,
   type ManualField,
   type ManualFinding,
   type ManualKind,
@@ -44,7 +44,7 @@ export function kontoSuchfehler(rows: readonly Row[]): ManualFinding[] {
  * „Konto hat vier Ziffern“.
  */
 export function buchungsMeldungen(rows: readonly Row[], lines: readonly ManualLine[], data: Data, kind: ManualKind): ManualFinding[] {
-  const frei = kind === "umbuchung" && (!isKapitalgesellschaft(data.rechtsform) || lines.some((l) => l.taxCode));
+  const frei = kind === "umbuchung" && (!bilanziert(data.rechtsform) || lines.some((l) => l.taxCode));
   return [
     ...kontoSuchfehler(rows),
     ...manualPostingFindings(lines, data.kontenrahmen, data.rechtsform, kind),

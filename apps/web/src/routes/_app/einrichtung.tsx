@@ -1,4 +1,4 @@
-import { isKapitalgesellschaft } from "@haben/core";
+import { bilanziert } from "@haben/core";
 import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useRef, useState } from "react";
@@ -104,7 +104,7 @@ function EinrichtungPage() {
                 steuerberatung={steuerberatung}
                 setSteuerberatung={setSteuerberatung}
               />
-              <StartFrage wechsel={wechsel} setWechsel={setWechsel} euer={!isKapitalgesellschaft(nachher.rechtsform)} />
+              <StartFrage wechsel={wechsel} setWechsel={setWechsel} euer={!bilanziert(nachher.rechtsform)} />
             </>
           )}
           {schritt === 1 && <BereichFragen bereiche={antworten.bereiche} setzen={(id, wert) => setzen("bereiche", mitBereich(antworten.bereiche, id, wert))} />}

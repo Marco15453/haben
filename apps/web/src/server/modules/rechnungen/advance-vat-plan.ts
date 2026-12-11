@@ -1,7 +1,7 @@
 import {
   advanceBalancePlan,
   advanceUsesPayments,
-  isKapitalgesellschaft,
+  bilanziert,
   advanceVatSchedule,
   advanceVatDifference,
   recordedTaxShares,
@@ -228,7 +228,7 @@ export async function loadAdvanceVatPlan(reference: Pick<Invoice, "id">, q: Db |
     changes,
     postingChanges: special ? advanceVatDifference(normalWriteOffs, changes) : changes,
     balanceChanges:
-      original.advanceAccounting === "deferred" && isKapitalgesellschaft(company!.rechtsform)
+      original.advanceAccounting === "deferred" && bilanziert(company!.rechtsform)
         ? advanceBalancePlan(
             total,
             [...events, ...performance.balance],

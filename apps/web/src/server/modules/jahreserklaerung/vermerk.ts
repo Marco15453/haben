@@ -1,4 +1,4 @@
-import { formatEuro, isKapitalgesellschaft, type Cents, inCents } from "@haben/core";
+import { formatEuro, bilanziert, isKapitalgesellschaft, type Cents, inCents } from "@haben/core";
 import { ERSTES_ERKLAERUNGSJAHR, transferticketProblem } from "@haben/elster";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -156,7 +156,7 @@ async function eingabePruefen(form: VermerkForm, year: number, input: Jahresverm
   // wie checkAnnual beim Senden
   const { rechtsform } = await loadCompany();
   const kapg = isKapitalgesellschaft(rechtsform);
-  if (form === "euer" && kapg)
+  if (form === "euer" && bilanziert(rechtsform))
     throw new AnnualError(
       `Eine Kapitalgesellschaft gibt keine ${FORM_LABEL[form]} ab; vermerken lassen sich Umsatz-, Körperschaft- und Gewerbesteuererklärung.`,
     );

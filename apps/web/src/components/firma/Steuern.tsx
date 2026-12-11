@@ -1,4 +1,4 @@
-import { RECHTSFORM_KEYS, RECHTSFORMEN, isKapitalgesellschaft, isEinzelunternehmen, rechtsformBuchungsgleich, type Rechtsform } from "@haben/core";
+import { RECHTSFORM_KEYS, RECHTSFORMEN, bilanziert, isKapitalgesellschaft, isEinzelunternehmen, rechtsformBuchungsgleich, type Rechtsform } from "@haben/core";
 import { useState } from "react";
 import { formatDate } from "../../lib/format.ts";
 import { datumFehler } from "../../lib/use-submit-check.ts";
@@ -108,7 +108,7 @@ export function Steuern({
           Haben führt e.K. derzeit mit EÜR und Privatkonten. Wenn du bilanzieren musst oder möchtest, unterstützt Haben dieses Verfahren für e.K. noch nicht.
         </p>
       )}
-      {!gesellschaft && (
+      {!bilanziert(rechtsform) && (
         <div className="form-row cols-2">
           <Field label="Einkunftsart" hint="Für die Anlage EÜR">
             {(control) => (

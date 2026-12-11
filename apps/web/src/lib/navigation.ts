@@ -1,5 +1,5 @@
 import { type SettingsArea, settingsAreas } from "./settings-areas.ts";
-import { ACCENT_PATTERN, inkOnAccent, needsEdgeOnNav } from "@haben/core";
+import { ACCENT_PATTERN, bilanziert, isKapitalgesellschaft, inkOnAccent, needsEdgeOnNav, type Rechtsform } from "@haben/core";
 import type { IconName } from "../components/Icon.tsx";
 import { STEUERBERATUNG_START } from "./rollen.ts";
 import { ausgeblendeteSeiten } from "./bereiche.ts";
@@ -8,6 +8,7 @@ import { ausgeblendeteSeiten } from "./bereiche.ts";
 export interface NavBedingung {
   nurEinzelunternehmen?: true;
   nurKapitalgesellschaft?: true;
+  nurBilanz?: true;
   /** Erst mit dem ersten Mitarbeiter; ausgetretene zählen mit, ihre Ab- und Jahresmeldungen stehen noch an */
   nurMitMitarbeitern?: true;
 }
@@ -15,6 +16,7 @@ export interface NavBedingung {
 export interface NavKontext {
   /** GmbH oder UG */
   gesellschaft: boolean;
+  bilanz: boolean;
   /** GbR (#639): wie ein Einzelunternehmen mit EÜR, aber ohne Pauschalen */
   gbr?: boolean;
   hatMitarbeiter: boolean;
@@ -22,10 +24,16 @@ export interface NavKontext {
   ausgeblendet?: readonly string[];
 }
 
-export function navLinkSichtbar(link: NavBedingung & { to?: string }, { gesellschaft, gbr, hatMitarbeiter, ausgeblendet = [] }: NavKontext): boolean {
+/** Navigation und Schnellsuche verwenden dieselben getrennten Rechtsform- und Bilanzbedingungen. */
+export function navRechtsform(rechtsform: Rechtsform): Pick<NavKontext, "gesellschaft" | "bilanz" | "gbr"> {
+  return { gesellschaft: isKapitalgesellschaft(rechtsform), bilanz: bilanziert(rechtsform), gbr: rechtsform === "gbr" };
+}
+
+export function navLinkSichtbar(link: NavBedingung & { to?: string }, { gesellschaft, bilanz, gbr, hatMitarbeiter, ausgeblendet = [] }: NavKontext): boolean {
   if (link.to && ausgeblendeteSeiten(ausgeblendet).has(link.to)) return false;
   if ((gesellschaft || gbr) && link.nurEinzelunternehmen) return false;
   if (!gesellschaft && link.nurKapitalgesellschaft) return false;
+  if (!bilanz && link.nurBilanz) return false;
   return !(link.nurMitMitarbeitern && !hatMitarbeiter);
 }
 
@@ -167,8 +175,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { to: "/auswertungen", icon: "reports", label: "Auswertungen" },
       { to: "/buchungen", icon: "journal", label: "Buchungen" },
       { to: "/konten", icon: "ledger", label: "Konten" },
-      // Bilanz und Abschluss gibt es nur für GmbH und UG
-      { to: "/abschluss", icon: "annual", label: "Jahresabschluss", nurKapitalgesellschaft: true },
+      // Abschluss folgt der Gewinnermittlung, Ausschüttungen dagegen der Rechtsform (#418).
+      { to: "/abschluss", icon: "annual", label: "Jahresabschluss", nurBilanz: true },
       { to: "/archiv", icon: "archive", label: "Archiv" },
     ],
   },
@@ -215,6 +223,7 @@ export interface EigeneSeiteNav {
 export function sichtbareNavSeiten({
   inhaber,
   gesellschaft,
+  bilanz,
   gbr,
   hatMitarbeiter,
   ausgeblendet,
@@ -233,7 +242,7 @@ export function sichtbareNavSeiten({
   ];
   for (const group of gruppen) {
     for (const link of group.links) {
-      if (!navLinkSichtbar(link, { gesellschaft, gbr, hatMitarbeiter, ausgeblendet })) continue;
+      if (!navLinkSichtbar(link, { gesellschaft, bilanz, gbr, hatMitarbeiter, ausgeblendet })) continue;
       seiten.push({ key: link.to, label: link.label, group: group.label, icon: link.icon, to: link.to, hinweis: group.hinweis });
     }
   }

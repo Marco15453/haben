@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { NAV_BACKGROUNDS } from "@haben/core";
+import { NAV_BACKGROUNDS, type Rechtsform } from "@haben/core";
 import { describe, expect, it } from "vitest";
 import type { IconName } from "../components/Icon.tsx";
 import { BEREICHE } from "./bereiche.ts";
@@ -10,6 +10,7 @@ import {
   type NavBedingung,
   navLinkSichtbar,
   navMark,
+  navRechtsform,
   STEUERBERATUNG_NAV,
   sichtbareNavGruppen,
   sichtbareNavSeiten,
@@ -19,28 +20,42 @@ import {
 const lohn: NavBedingung = {};
 const svMeldeportal = { to: "/sv-meldeportal", nurMitMitarbeitern: true } as const;
 const pauschalen = { to: "/pauschalen", nurEinzelunternehmen: true } as const;
-const ausschuettungen = { to: "/ausschuettungen", nurKapitalgesellschaft: true } as const;
+const ausschuettungen = { to: "/ausschuettungen", nurKapitalgesellschaft: true, bilanz: true } as const;
 
 describe("navLinkSichtbar", () => {
+  it.each<[Rechtsform, string[]]>([
+    ["einzelunternehmen", ["/pauschalen"]],
+    ["ek", ["/pauschalen"]],
+    ["gbr", []],
+    ["gmbh", ["/ausschuettungen", "/abschluss"]],
+    ["ug", ["/ausschuettungen", "/abschluss"]],
+  ])("behält die rechtsformabhängigen Seiten für %s unverändert (#418)", (rechtsform, erwartet) => {
+    const kontext = { ...navRechtsform(rechtsform), hatMitarbeiter: false };
+    const seiten = sichtbareNavGruppen(NAV_GROUPS, kontext).flatMap((g) => g.links.map((l) => l.to));
+    expect(seiten.filter((to) => ["/pauschalen", "/ausschuettungen", "/abschluss"].includes(to))).toEqual(erwartet);
+    const palette = sichtbareNavSeiten({ ...kontext, inhaber: true, eigeneSeiten: [] }).map((s) => s.to);
+    expect(palette.filter((to) => ["/pauschalen", "/ausschuettungen", "/abschluss"].includes(to))).toEqual(erwartet);
+  });
+
   it("zeigt das SV-Meldeportal erst, wenn es einen Mitarbeiter gibt; Lohn immer", () => {
-    expect(navLinkSichtbar(svMeldeportal, { gesellschaft: false, hatMitarbeiter: false })).toBe(false);
-    expect(navLinkSichtbar(svMeldeportal, { gesellschaft: false, hatMitarbeiter: true })).toBe(true);
-    expect(navLinkSichtbar(svMeldeportal, { gesellschaft: true, hatMitarbeiter: true })).toBe(true);
-    expect(navLinkSichtbar(lohn, { gesellschaft: false, hatMitarbeiter: false })).toBe(true);
-    expect(navLinkSichtbar(lohn, { gesellschaft: true, hatMitarbeiter: false })).toBe(true);
+    expect(navLinkSichtbar(svMeldeportal, { gesellschaft: false, bilanz: false, hatMitarbeiter: false })).toBe(false);
+    expect(navLinkSichtbar(svMeldeportal, { gesellschaft: false, bilanz: false, hatMitarbeiter: true })).toBe(true);
+    expect(navLinkSichtbar(svMeldeportal, { gesellschaft: true, bilanz: true, hatMitarbeiter: true })).toBe(true);
+    expect(navLinkSichtbar(lohn, { gesellschaft: false, bilanz: false, hatMitarbeiter: false })).toBe(true);
+    expect(navLinkSichtbar(lohn, { gesellschaft: true, bilanz: true, hatMitarbeiter: false })).toBe(true);
   });
 
   it("richtet Pauschalen und Ausschüttungen nach der Rechtsform", () => {
-    expect(navLinkSichtbar(pauschalen, { gesellschaft: false, hatMitarbeiter: false })).toBe(true);
-    expect(navLinkSichtbar(pauschalen, { gesellschaft: true, hatMitarbeiter: false })).toBe(false);
-    expect(navLinkSichtbar(ausschuettungen, { gesellschaft: false, hatMitarbeiter: false })).toBe(false);
-    expect(navLinkSichtbar(ausschuettungen, { gesellschaft: true, hatMitarbeiter: false })).toBe(true);
+    expect(navLinkSichtbar(pauschalen, { gesellschaft: false, bilanz: false, hatMitarbeiter: false })).toBe(true);
+    expect(navLinkSichtbar(pauschalen, { gesellschaft: true, bilanz: true, hatMitarbeiter: false })).toBe(false);
+    expect(navLinkSichtbar(ausschuettungen, { gesellschaft: false, bilanz: false, hatMitarbeiter: false })).toBe(false);
+    expect(navLinkSichtbar(ausschuettungen, { gesellschaft: true, bilanz: true, hatMitarbeiter: false })).toBe(true);
   });
 
   it("zeigt der GbR weder Pauschalen noch Ausschüttungen (#639)", () => {
-    expect(navLinkSichtbar(pauschalen, { gesellschaft: false, gbr: true, hatMitarbeiter: false })).toBe(false);
-    expect(navLinkSichtbar(ausschuettungen, { gesellschaft: false, gbr: true, hatMitarbeiter: false })).toBe(false);
-    expect(navLinkSichtbar({ to: "/kasse" }, { gesellschaft: false, gbr: true, hatMitarbeiter: false })).toBe(true);
+    expect(navLinkSichtbar(pauschalen, { gesellschaft: false, bilanz: false, gbr: true, hatMitarbeiter: false })).toBe(false);
+    expect(navLinkSichtbar(ausschuettungen, { gesellschaft: false, bilanz: false, gbr: true, hatMitarbeiter: false })).toBe(false);
+    expect(navLinkSichtbar({ to: "/kasse" }, { gesellschaft: false, bilanz: false, gbr: true, hatMitarbeiter: false })).toBe(true);
   });
 });
 
@@ -48,9 +63,9 @@ describe("sichtbareNavGruppen", () => {
   it("lässt eine Gruppe ohne sichtbaren Menüpunkt weg und filtert die übrigen", () => {
     const nurPauschalen = { ...NAV_GROUPS[0]!, links: NAV_GROUPS.flatMap((g) => g.links).filter((l) => l.to === "/pauschalen") };
     expect(nurPauschalen.links).toHaveLength(1);
-    const gbr = { gesellschaft: false, gbr: true, hatMitarbeiter: false };
+    const gbr = { gesellschaft: false, bilanz: false, gbr: true, hatMitarbeiter: false };
     expect(sichtbareNavGruppen([nurPauschalen], gbr)).toEqual([]);
-    expect(sichtbareNavGruppen([nurPauschalen], { gesellschaft: false, hatMitarbeiter: false })).toEqual([nurPauschalen]);
+    expect(sichtbareNavGruppen([nurPauschalen], { gesellschaft: false, bilanz: false, hatMitarbeiter: false })).toEqual([nurPauschalen]);
     const gruppen = sichtbareNavGruppen(NAV_GROUPS, gbr);
     expect(gruppen.flatMap((g) => g.links).map((l) => l.to)).not.toContain("/pauschalen");
     expect(gruppen.every((g) => g.links.length > 0)).toBe(true);
@@ -60,7 +75,7 @@ describe("sichtbareNavGruppen", () => {
 // Ausgeblendete Bereiche (#266): nur der Menüpunkt verschwindet, auch wenn die Rechtsform oder Mitarbeiter ihn sonst zeigten
 describe("navLinkSichtbar mit ausgeblendeten Bereichen", () => {
   it("blendet alle Menüpunkte eines ausgeblendeten Bereichs aus, die übrigen bleiben", () => {
-    const kontext = { gesellschaft: false, hatMitarbeiter: true, ausgeblendet: ["personal", "kasse"] };
+    const kontext = { gesellschaft: false, bilanz: false, hatMitarbeiter: true, ausgeblendet: ["personal", "kasse"] };
     expect(navLinkSichtbar({ to: "/lohn" }, kontext)).toBe(false);
     expect(navLinkSichtbar(svMeldeportal, kontext)).toBe(false);
     expect(navLinkSichtbar({ to: "/kasse" }, kontext)).toBe(false);
@@ -69,12 +84,13 @@ describe("navLinkSichtbar mit ausgeblendeten Bereichen", () => {
   });
 
   it("ignoriert Unbekanntes aus älteren Ständen", () => {
-    expect(navLinkSichtbar({ to: "/rechnungen" }, { gesellschaft: false, hatMitarbeiter: false, ausgeblendet: ["rechnungen"] })).toBe(true);
+    expect(navLinkSichtbar({ to: "/rechnungen" }, { gesellschaft: false, bilanz: false, hatMitarbeiter: false, ausgeblendet: ["rechnungen"] })).toBe(true);
   });
 
   it("lässt mit „Rechnungen schreiben“ und „Mahnwesen“ die Rechnungen im Menü, Artikel, Zeiteinträge und Textbausteine fallen weg", () => {
     const kontext = {
       gesellschaft: false,
+      bilanz: false,
       hatMitarbeiter: false,
       ausgeblendet: ["rechnungserstellung", "mahnwesen", "artikel", "zeiteintraege", "textbausteine"],
     };
@@ -147,6 +163,7 @@ describe("sichtbareNavSeiten", () => {
     const euOhneMa = sichtbareNavSeiten({
       inhaber: true,
       gesellschaft: false,
+      bilanz: false,
       hatMitarbeiter: false,
       eigeneSeiten: [
         { id: "1", name: "Wiki", url: "https://wiki.example", openInNewTab: false },
@@ -165,7 +182,7 @@ describe("sichtbareNavSeiten", () => {
     expect(wiki?.externalUrl).toBeUndefined();
     expect(euOhneMa.find((s) => s.label === "Bankportal")).toMatchObject({ externalUrl: "https://bank.example" });
 
-    const gmbhMitMa = sichtbareNavSeiten({ inhaber: true, gesellschaft: true, hatMitarbeiter: true, eigeneSeiten: [] }).map((s) => s.to);
+    const gmbhMitMa = sichtbareNavSeiten({ inhaber: true, gesellschaft: true, bilanz: true, hatMitarbeiter: true, eigeneSeiten: [] }).map((s) => s.to);
     expect(gmbhMitMa).not.toContain("/pauschalen");
     expect(gmbhMitMa).toContain("/ausschuettungen");
     expect(gmbhMitMa).toContain("/abschluss");
@@ -173,18 +190,28 @@ describe("sichtbareNavSeiten", () => {
   });
 
   it("lässt ausgeblendete Bereiche aus der Schnellsuche weg, wie aus der Navigation", () => {
-    const pfade = sichtbareNavSeiten({ inhaber: true, gesellschaft: false, hatMitarbeiter: true, ausgeblendet: ["anlagen"], eigeneSeiten: [] }).map(
-      (s) => s.to,
-    );
+    const pfade = sichtbareNavSeiten({
+      inhaber: true,
+      gesellschaft: false,
+      bilanz: false,
+      hatMitarbeiter: true,
+      ausgeblendet: ["anlagen"],
+      eigeneSeiten: [],
+    }).map((s) => s.to);
     expect(pfade).not.toContain("/anlagen");
     expect(pfade).not.toContain("/darlehen");
     expect(pfade).toContain("/lohn");
   });
 
   it("blendet mit den Angeboten auch die Auftragsbestätigungen aus", () => {
-    const pfade = sichtbareNavSeiten({ inhaber: true, gesellschaft: false, hatMitarbeiter: false, ausgeblendet: ["angebote"], eigeneSeiten: [] }).map(
-      (s) => s.to,
-    );
+    const pfade = sichtbareNavSeiten({
+      inhaber: true,
+      gesellschaft: false,
+      bilanz: false,
+      hatMitarbeiter: false,
+      ausgeblendet: ["angebote"],
+      eigeneSeiten: [],
+    }).map((s) => s.to);
     expect(pfade).not.toContain("/angebote");
     expect(pfade).not.toContain("/auftragsbestaetigungen");
     expect(pfade).toContain("/rechnungen");
@@ -194,6 +221,7 @@ describe("sichtbareNavSeiten", () => {
     const stb = sichtbareNavSeiten({
       inhaber: false,
       gesellschaft: true,
+      bilanz: true,
       hatMitarbeiter: true,
       eigeneSeiten: [{ id: "1", name: "Wiki", url: "https://wiki.example", openInNewTab: false }],
     });
@@ -257,7 +285,7 @@ describe("Hinweise der Arbeitsbereiche", () => {
   });
 
   it("trägt jede Seite der Schnellsuche den Satz ihrer Gruppe, Übersicht und Einstellungen keinen", () => {
-    const seiten = sichtbareNavSeiten({ inhaber: true, gesellschaft: false, hatMitarbeiter: true, eigeneSeiten: [] });
+    const seiten = sichtbareNavSeiten({ inhaber: true, gesellschaft: false, bilanz: false, hatMitarbeiter: true, eigeneSeiten: [] });
     for (const gruppe of NAV_GROUPS)
       for (const seite of seiten.filter((s) => s.group === gruppe.label)) {
         expect(seite.hinweis, seite.label).toBeTruthy();
@@ -267,7 +295,7 @@ describe("Hinweise der Arbeitsbereiche", () => {
   });
 
   it("gilt der Satz der Steuerberatung für ihre Seiten", () => {
-    const stb = sichtbareNavSeiten({ inhaber: false, gesellschaft: false, hatMitarbeiter: false, eigeneSeiten: [] });
+    const stb = sichtbareNavSeiten({ inhaber: false, gesellschaft: false, bilanz: false, hatMitarbeiter: false, eigeneSeiten: [] });
     const belege = stb.find((s) => s.to === "/belege");
     expect(belege?.hinweis).toBeTruthy();
     expect(belege?.hinweis).toBe(STEUERBERATUNG_NAV[0]?.hinweis);

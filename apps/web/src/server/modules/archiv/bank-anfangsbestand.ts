@@ -1,5 +1,5 @@
 import { lexToCents, sevNumber } from "@haben/import";
-import { geldkonto, isKapitalgesellschaft, type Cents } from "@haben/core";
+import { geldkonto, bilanziert, type Cents } from "@haben/core";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { bankDuplicateConfirmedSql, echterImport } from "../../db/bank-open.ts";
@@ -199,7 +199,7 @@ export async function anfangsbestaende(requested?: string | null): Promise<Anfan
 /** Für die Seite des Umzugs: Anfangsbestände und ob die Eröffnung sie vorschlägt (nur GmbH und UG) */
 export async function openingBalanceOverview(requested?: string | null): Promise<{ openingBalances: Anfangsbestand[]; kapitalgesellschaft: boolean }> {
   const [openingBalances, company] = await Promise.all([anfangsbestaende(requested), loadCompany()]);
-  return { openingBalances, kapitalgesellschaft: isKapitalgesellschaft(company.rechtsform) };
+  return { openingBalances, kapitalgesellschaft: bilanziert(company.rechtsform) };
 }
 
 /**
@@ -251,7 +251,7 @@ export interface EroeffnungAusSevdesk {
  */
 export async function eroeffnungAusSevdesk(): Promise<EroeffnungAusSevdesk | null> {
   const company = await loadCompany();
-  if (!isKapitalgesellschaft(company.rechtsform)) return null;
+  if (!bilanziert(company.rechtsform)) return null;
   const bestaende = await anfangsbestaende();
   if (bestaende.length === 0) return null;
   const datum = addDays(bestaende[0]!.stichtag, 1);

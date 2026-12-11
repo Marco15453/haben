@@ -1,4 +1,4 @@
-import { isKapitalgesellschaft, type Rechtsform, TAX_TREATMENTS } from "@haben/core";
+import { bilanziert, type Rechtsform, TAX_TREATMENTS } from "@haben/core";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { schema, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
@@ -159,7 +159,7 @@ export async function advanceProcedure(invoice: Invoice, lines: readonly Deducti
   if (invoice.variant === null && invoice.currency === "EUR" && TAX_TREATMENTS[invoice.taxTreatment].vatPayable && (invoice.serviceFrom || invoice.serviceTo)) {
     return deferredProcedure;
   }
-  if (!isKapitalgesellschaft(company.rechtsform)) return previousProcedure;
+  if (!bilanziert(company.rechtsform)) return previousProcedure;
   if (invoice.variant === "abschlag" && invoice.advanceType !== "teilleistung") return deferredProcedure;
   if (invoice.variant !== "schluss") return previousProcedure;
   const ids = deductionIds(lines);

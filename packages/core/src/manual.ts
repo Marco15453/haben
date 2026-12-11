@@ -5,6 +5,7 @@ import { gleichgestellteKonten, heutigesKonto } from "./kontenaenderungen.ts";
 import { bankSachkonten, istBankSachkonto } from "./bank-sachkonto.ts";
 import { ACCOUNTS, EXPENSE_CATEGORIES, paymentProviderAccount, type Kontenrahmen, type PostingLine } from "./posting.ts";
 import { isKapitalgesellschaft, type Rechtsform } from "./rechtsform.ts";
+import { bilanziert } from "./gewinnermittlung.ts";
 import { carriesForward } from "./vortrag.ts";
 
 /**
@@ -244,7 +245,7 @@ export function manualPostingFindings(
   if (lines.length >= 2 && accounts.size === 1) findings.push({ text: "Soll und Haben auf demselben Konto ändern nichts", folge: true });
   if (
     // Einzelunternehmen und GbR (#639) ermitteln den Gewinn mit EÜR
-    !isKapitalgesellschaft(rechtsform) &&
+    !bilanziert(rechtsform) &&
     kind === "umbuchung" &&
     lines.some(({ account }) => istBankSachkonto(kontenrahmen, account) || /^900\d$/.test(account))
   ) {

@@ -5,6 +5,7 @@ import { roundHalfAwayFromZero, type Cents } from "./money.ts";
 import { resolveOwnAccount } from "./own-accounts.ts";
 import { ACCOUNTS, type ExpenseCategory, type Kontenrahmen, type PostingLine } from "./posting.ts";
 import { isKapitalgesellschaft, type Rechtsform } from "./rechtsform.ts";
+import { bilanziert } from "./gewinnermittlung.ts";
 
 /*
  * Freie Buchungen mit Steuerschlüssel (#502; docs/adr/journal-als-quelle.md, Entscheidung 4): eine manuelle Buchung, deren
@@ -32,13 +33,14 @@ export function freieBuchungFindings(lines: readonly ManualLine[], k: FreieBuchu
   const findings: ManualFinding[] = [];
   const mitSchluessel = lines.some((l) => l.taxCode);
   const gmbh = isKapitalgesellschaft(k.rechtsform);
+  const bilanz = bilanziert(k.rechtsform);
   if (mitSchluessel && k.kleinunternehmer) findings.push({ text: "Als Kleinunternehmer bucht Haben keine Umsatzsteuer (§ 19 Abs. 1 UStG)" });
   const erfolg = (account: string) => kontoart(k.kontenrahmen, account) !== "bestand";
   for (const [row, line] of lines.entries()) {
     if (line.taxCode && !(line.taxCode in FREIE_STEUERSCHLUESSEL))
       findings.push({ text: `Steuerschlüssel ${line.taxCode} ist hier nicht erlaubt`, row, field: "taxCode" });
     const konto = resolveOwnAccount(k.kontenrahmen, line.account, k.eigene ?? new Map());
-    if (!gmbh && erfolg(line.account) && euerZuordnung(k.kontenrahmen, konto) === null) {
+    if (!bilanz && erfolg(line.account) && euerZuordnung(k.kontenrahmen, konto) === null) {
       findings.push({ text: `Konto ${line.account} hat keine Zeile in der EÜR`, row, field: "account" });
     }
     if (mitSchluessel && !line.taxCode) {
@@ -55,7 +57,7 @@ export function freieBuchungFindings(lines: readonly ManualLine[], k: FreieBuchu
   }
   // Im Einzelunternehmen wirkt in der EÜR nur, was Erfolgskonten und Privat berühren; eine Buchung zwischen anderen
   // Bestandskonten neben einem Erfolgskonto wäre eine Einnahme oder Ausgabe ohne Zahlung
-  if (!gmbh && lines.some((l) => erfolg(l.account)) && lines.some((l) => !erfolg(l.account) && !isPrivateAccount(k.kontenrahmen, l.account))) {
+  if (!bilanz && lines.some((l) => erfolg(l.account)) && lines.some((l) => !erfolg(l.account) && !isPrivateAccount(k.kontenrahmen, l.account))) {
     // Ein leeres oder falsches Konto zählt hier als Bestandskonto; die Meldung kann also eine Folge des Fehlers am Konto sein
     findings.push({ text: "Im Einzelunternehmen steht neben einem Erfolgskonto nur ein Privatkonto; Zahlungen gehen über Bank oder Kasse", folge: true });
   }

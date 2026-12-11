@@ -1,4 +1,4 @@
-import { currentYear, MONTHS, formatEuro, isKapitalgesellschaft, vorjahresStand } from "@haben/core";
+import { currentYear, MONTHS, formatEuro, bilanziert, vorjahresStand } from "@haben/core";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { z } from "zod/mini";
 import { formatDate } from "../../lib/format.ts";
@@ -51,7 +51,7 @@ function BerichtSeite({ bericht }: { bericht: Awaited<ReturnType<typeof getRepor
   // GmbH und UG bilanzieren (§ 238 HGB): Die Zahlen nach Zahlung sind dort keine EÜR, den Gewinn zeigt der Jahresabschluss
   const { rechtsform, user } = Route.useRouteContext();
   const inhaber = user.role === "inhaber";
-  const gesellschaft = isKapitalgesellschaft(rechtsform);
+  const bilanz = bilanziert(rechtsform);
   const year = euer.year;
   const heute = currentYear();
   const navigate = useNavigate();
@@ -95,7 +95,7 @@ function BerichtSeite({ bericht }: { bericht: Awaited<ReturnType<typeof getRepor
               Liquidität
             </Link>
           </div>
-          {!gesellschaft && (
+          {!bilanz && (
             <a className="btn btn-primary" href={`/api/auswertungen/${year}`} download>
               EÜR als CSV
             </a>
@@ -103,7 +103,7 @@ function BerichtSeite({ bericht }: { bericht: Awaited<ReturnType<typeof getRepor
         </div>
       </div>
       <p className="muted small" style={{ margin: 0, maxWidth: 760 }}>
-        {gesellschaft ? "Einnahmen und Ausgaben nach Zufluss und Abfluss." : "Einnahmen-Überschuss-Rechnung (EÜR) nach Zufluss und Abfluss."}
+        {bilanz ? "Einnahmen und Ausgaben nach Zufluss und Abfluss." : "Einnahmen-Überschuss-Rechnung (EÜR) nach Zufluss und Abfluss."}
       </p>
 
       {stichtag && <StandHinweis year={year} />}
@@ -115,7 +115,7 @@ function BerichtSeite({ bericht }: { bericht: Awaited<ReturnType<typeof getRepor
           gewinn: euer.gewinn,
           totalEinnahmen: euer.totalEinnahmen,
           totalAusgaben: euer.totalAusgaben,
-          gesellschaft,
+          bilanz,
         })}
       </p>
 
@@ -133,11 +133,11 @@ function BerichtSeite({ bericht }: { bericht: Awaited<ReturnType<typeof getRepor
         {/* Der Gewinn rechnet brutto, die Karten daneben zeigen netto: Die Zeile unter dem Gewinn nennt die Summen, aus denen er sich ergibt */}
         <div className="card">
           <div className="kpi-label">
-            {gesellschaft ? (euer.gewinn >= 0 ? "Überschuss" : "Fehlbetrag") : euer.gewinn >= 0 ? "Gewinn" : "Verlust"} {year}
+            {bilanz ? (euer.gewinn >= 0 ? "Überschuss" : "Fehlbetrag") : euer.gewinn >= 0 ? "Gewinn" : "Verlust"} {year}
           </div>
           <div className="kpi-value">{formatEuro(euer.gewinn)}</div>
           <div className="small muted">
-            {gesellschaft ? (
+            {bilanz ? (
               <>
                 Brutto: <span className="amount">{formatEuro(euer.totalEinnahmen)}</span> Einnahmen minus{" "}
                 <span className="amount">{formatEuro(euer.totalAusgaben)}</span> Ausgaben; den Gewinn zeigt der{" "}
@@ -223,7 +223,7 @@ function BerichtSeite({ bericht }: { bericht: Awaited<ReturnType<typeof getRepor
         </details>
       </section>
 
-      {!gesellschaft && <EuerCard euer={euer} versteuerung={versteuerung} />}
+      {!bilanz && <EuerCard euer={euer} versteuerung={versteuerung} />}
 
       <OpenTable
         id="receivables"

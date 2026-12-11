@@ -4,7 +4,7 @@ import { Icon } from "../components/Icon.tsx";
 import { NavTip, NavVarianten, symbolWechseln } from "../components/NavMenu.tsx";
 import type { FlyoutWeg } from "../components/NavFlyout.tsx";
 import { getAuthState } from "../server/functions/setup.ts";
-import { currentYear, isKapitalgesellschaft } from "@haben/core";
+import { currentYear } from "@haben/core";
 import { CommandPalette } from "../components/CommandPalette.tsx";
 import { TastenkuerzelDialog } from "../components/TastenkuerzelDialog.tsx";
 import { Kuerzel } from "../components/Kuerzel.tsx";
@@ -12,7 +12,7 @@ import { isDialogOpen } from "../components/ConfirmDialog.tsx";
 import { ariaKuerzel } from "../lib/tastatur.ts";
 import { PALETTE_ALT_KUERZEL, PALETTE_KUERZEL } from "../lib/tastenkuerzel.ts";
 import { DESKTOP_MEDIA, useEinklappKuerzel } from "../lib/use-einklapp-kuerzel.ts";
-import { NAV_GROUPS, STEUERBERATUNG_NAV, sichtbareNavGruppen } from "../lib/navigation.ts";
+import { NAV_GROUPS, STEUERBERATUNG_NAV, sichtbareNavGruppen, navRechtsform } from "../lib/navigation.ts";
 import { readNavCollapsed, saveNavCollapsed, subscribeNavCollapsed } from "../lib/nav-rail.ts";
 import { NavMarkSymbol } from "../components/NavMarkSymbol.tsx";
 import { usePageHeadHeight, useScrolled } from "../lib/use-page-head.ts";
@@ -204,8 +204,7 @@ function useSsoKonto(user: AppKontext["user"]) {
 
 function AppLayout() {
   const { user, rechtsform, eigeneSeiten, hatMitarbeiter, ausgeblendet, firmen, firmenportal, firma, oidc, betreiber } = Route.useRouteContext();
-  const gesellschaft = isKapitalgesellschaft(rechtsform);
-  const gbr = rechtsform === "gbr";
+  const { gesellschaft, bilanz, gbr } = navRechtsform(rechtsform);
   const inhaber = user.role === "inhaber";
   const groups = inhaber ? NAV_GROUPS : STEUERBERATUNG_NAV;
   const router = useRouter();
@@ -229,7 +228,7 @@ function AppLayout() {
   const main = useRef<HTMLElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const firstPath = useRef(resolvedPathname);
-  const sichtbareGruppen = sichtbareNavGruppen(groups, { gesellschaft, gbr, hatMitarbeiter, ausgeblendet });
+  const sichtbareGruppen = sichtbareNavGruppen(groups, { gesellschaft, bilanz, gbr, hatMitarbeiter, ausgeblendet });
   usePageHeadHeight(main);
   const scrolled = useScrolled();
 
@@ -308,6 +307,7 @@ function AppLayout() {
         onNavigate={() => setMenuOpen(false)}
         inhaber={inhaber}
         gesellschaft={gesellschaft}
+        bilanz={bilanz}
         gbr={gbr}
         hatMitarbeiter={hatMitarbeiter}
         ausgeblendet={ausgeblendet}

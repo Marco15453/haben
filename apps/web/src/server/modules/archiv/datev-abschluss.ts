@@ -1,4 +1,4 @@
-import { abschluss, carryForward, isKapitalgesellschaft, kapgSteuern, type Abschluss, type KapgSteuern, type Kontenrahmen } from "@haben/core";
+import { abschluss, carryForward, bilanziert, isKapitalgesellschaft, kapgSteuern, type Abschluss, type KapgSteuern, type Kontenrahmen } from "@haben/core";
 import { datevSachkontenSalden, datevSalden, datevSteuerHinweise, hasOpeningBalances, type DatevSaldenBooking } from "@haben/import";
 import { eq, lte, sql } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
@@ -105,7 +105,7 @@ function hinweise(kontenrahmen: Kontenrahmen, year: number, inYear: Row[], vortr
 export async function datevAbschluss(year: number): Promise<DatevAbschluss | null> {
   await refreshOwnAccountNames();
   const company = await loadCompany();
-  if (!isKapitalgesellschaft(company.rechtsform)) return null;
+  if (!bilanziert(company.rechtsform)) return null;
   const rows = await bookingsUntil(year);
   const start = `${year}-01-01`;
   const inYear = rows.filter((r) => r.date >= start);
@@ -118,7 +118,7 @@ export async function datevAbschluss(year: number): Promise<DatevAbschluss | nul
   );
   const salden = merge(datevSalden(inYear, kontenrahmen, opening.vorjahre), opening.balances);
   const report = abschluss(kontenrahmen, salden);
-  const angaben = await gespeicherteKapgAngaben(year);
+  const angaben = isKapitalgesellschaft(company.rechtsform) ? await gespeicherteKapgAngaben(year) : null;
   const steuern = angaben ? kapgSteuern(kontenrahmen, year, salden, report.jahresergebnis, angaben) : null;
   return {
     year,

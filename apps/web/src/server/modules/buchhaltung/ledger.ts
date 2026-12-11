@@ -2,7 +2,7 @@ import {
   ACCOUNTS,
   carryForward,
   resolveOwnAccount,
-  isKapitalgesellschaft,
+  bilanziert,
   type Cents,
   type KontenblattZeile,
   type Kontenrahmen,
@@ -155,7 +155,7 @@ const OPENING_SOURCE = "eroeffnung" as const;
  */
 async function openingBalances(start: string, q: Db | Tx = db): Promise<{ kontenrahmen: Kontenrahmen; balances: Map<string, Cents> }> {
   const company = await loadCompany(q);
-  if (!isKapitalgesellschaft(company.rechtsform)) return { kontenrahmen: company.kontenrahmen, balances: new Map() };
+  if (!bilanziert(company.rechtsform)) return { kontenrahmen: company.kontenrahmen, balances: new Map() };
   const e = schema.journalEntries;
   const l = schema.journalLines;
   const rows = await q

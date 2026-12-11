@@ -2,7 +2,7 @@ import { lastStapelYear } from "../auswertungen/index.ts";
 import {
   datevOpeningIssues,
   datevOpeningLines,
-  isKapitalgesellschaft,
+  bilanziert,
   manualPosting,
   schlussbilanzIssues,
   type Cents,
@@ -91,7 +91,7 @@ async function journalIssues(q: Db | Tx, year: number, spaeter: string | null): 
 async function proposal(q: Db | Tx, today: string): Promise<DatevEroeffnung | null> {
   await refreshOwnAccountNames(q);
   const company = await loadCompany(q);
-  if (!isKapitalgesellschaft(company.rechtsform)) return null;
+  if (!bilanziert(company.rechtsform)) return null;
   const schlussjahr = await lastStapelYear(q);
   if (schlussjahr === null) return null;
   const abschluss = await datevAbschluss(schlussjahr);

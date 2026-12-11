@@ -3,6 +3,7 @@ import { isPrivateAccount, type ManualLine } from "./manual.ts";
 import { formatEuro } from "./money.ts";
 import { ACCOUNTS, type Kontenrahmen } from "./posting.ts";
 import { isKapitalgesellschaft, type Rechtsform } from "./rechtsform.ts";
+import { bilanziert } from "./gewinnermittlung.ts";
 import { carriesForward, carryForward, type KontoSaldo } from "./vortrag.ts";
 
 /*
@@ -69,7 +70,7 @@ export function datevOpeningLines(kontenrahmen: Kontenrahmen, schluss: readonly 
 
 /** Was der Eröffnung aus dem Stapel fehlt; leer = buchbar */
 export function datevOpeningIssues(lines: readonly ManualLine[], kontenrahmen: Kontenrahmen, rechtsform: Rechtsform): string[] {
-  if (!isKapitalgesellschaft(rechtsform)) return ["Die Eröffnung aus dem DATEV-Stapel gibt es nur für GmbH und UG"];
+  if (!bilanziert(rechtsform)) return ["Die Eröffnung aus dem DATEV-Stapel gibt es nur für GmbH und UG"];
   const issues: string[] = [];
   if (lines.length < 2) issues.push("Die Schlussbilanz hat keine Bestände, die zu eröffnen wären");
   if (lines.length > DATEV_OPENING_MAX_LINES) issues.push(`Höchstens ${DATEV_OPENING_MAX_LINES} Zeilen`);
@@ -80,7 +81,7 @@ export function datevOpeningIssues(lines: readonly ManualLine[], kontenrahmen: K
     else if (line.account.startsWith("9") && line.account !== saldenvortrag) issues.push(`${konto} ist ein Vortrags- oder statistisches Konto`);
     else if (line.account !== saldenvortrag && !carriesForward(kontenrahmen, line.account)) {
       issues.push(`${konto} ist ein Erfolgskonto; die Eröffnung übernimmt nur Bestände`);
-    } else if (isPrivateAccount(kontenrahmen, line.account)) {
+    } else if (isKapitalgesellschaft(rechtsform) && isPrivateAccount(kontenrahmen, line.account)) {
       issues.push(`${konto} ist ein Privatkonto; eine GmbH oder UG bucht auf das Gesellschafter-Verrechnungskonto`);
     }
     if (!isCents(line.debit) || !isCents(line.credit) || (line.debit === 0) === (line.credit === 0)) issues.push(`${konto}: Betrag ungültig`);

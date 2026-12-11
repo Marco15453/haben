@@ -1,4 +1,4 @@
-import { isKapitalgesellschaft } from "@haben/core";
+import { bilanziert, isKapitalgesellschaft } from "@haben/core";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -70,8 +70,9 @@ export async function vermerkeAbschluss(
   const note = parsed.data.note || null;
   const problem = abschlussVermerkProblem(year, datum, heute);
   if (problem) throw new AbschlussVermerkError(problem);
-  if (!isKapitalgesellschaft((await loadCompany()).rechtsform))
-    throw new AbschlussVermerkError("Einen Jahresabschluss mit Bilanz gibt es nur für GmbH und UG.");
+  const { rechtsform } = await loadCompany();
+  const zulaessig = art === "ebilanz" ? bilanziert(rechtsform) : isKapitalgesellschaft(rechtsform);
+  if (!zulaessig) throw new AbschlussVermerkError("Einen Jahresabschluss mit Bilanz gibt es nur für GmbH und UG.");
 
   return underSendLock(`haben.jahreserklaerung.${art}.${year}`, "send", async () => {
     const [closed] = await db.select({ year: schema.yearClosings.year }).from(schema.yearClosings).where(eq(schema.yearClosings.year, year));

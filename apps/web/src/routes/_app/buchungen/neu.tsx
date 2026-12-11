@@ -3,6 +3,7 @@ import {
   SACHENTNAHME_KONTEN,
   freieBuchungPosting,
   type FreierSteuerschluessel,
+  bilanziert,
   isKapitalgesellschaft,
   MANUAL_MAX_LINES,
   manualFindingTexts,
@@ -191,6 +192,7 @@ function ManualEntryForm({ data }: { data: Data }) {
   const { rows, update, addRow, entfernen, uebernehmen } = useZeilen();
 
   const gmbh = isKapitalgesellschaft(data.rechtsform);
+  const bilanz = bilanziert(data.rechtsform);
   // Steuerschlüssel gibt es für Umbuchungen, nicht als Kleinunternehmer (§ 19 Abs. 1 UStG)
   const mitSchluesseln = kind === "umbuchung" && !data.kleinunternehmer;
   const lines: ManualLine[] = rows.map((r) => ({
@@ -246,8 +248,8 @@ function ManualEntryForm({ data }: { data: Data }) {
   return (
     <>
       <form ref={form} className="card stack" onSubmit={onSubmit} aria-label="Manuelle Buchung" noValidate>
-        <Buchungshinweise kontenrahmen={data.kontenrahmen} gmbh={gmbh} mitSchluesseln={mitSchluesseln} />
-        {gmbh && (
+        <Buchungshinweise kontenrahmen={data.kontenrahmen} gmbh={gmbh} bilanz={bilanz} mitSchluesseln={mitSchluesseln} />
+        {bilanz && (
           <ArtDerBuchung
             kind={kind}
             onChange={(neu) => {
@@ -325,15 +327,17 @@ function ManualEntryForm({ data }: { data: Data }) {
 function Buchungshinweise({
   kontenrahmen,
   gmbh,
+  bilanz,
   mitSchluesseln,
 }: {
   kontenrahmen: Awaited<ReturnType<typeof getManualEntryForm>>["kontenrahmen"];
   gmbh: boolean;
+  bilanz: boolean;
   mitSchluesseln: boolean;
 }) {
   return (
     <>
-      {!gmbh && (
+      {!bilanz && (
         <p className="muted small" style={{ margin: 0 }}>
           <strong>Der Bank-Anfangsbestand braucht keine Buchung.</strong> Enthält der letzte Import oder Abruf einen Endsaldo, siehst du ihn unter{" "}
           <Link to="/bank">Bank</Link>.

@@ -15,7 +15,7 @@ import {
   filingPeriodsOfYear,
   formatEuro,
   isEinzelunternehmen,
-  isKapitalgesellschaft,
+  bilanziert,
   isQuarter,
   monthsOfPeriod,
   periodKey,
@@ -757,7 +757,7 @@ export async function checkAnnual(form: AnnualForm, year: number, today: string)
     throw new AnnualError("Für die GbR stehen die Anlage EÜR und der Gewinn je Gesellschafter unter Feststellung zur Übernahme nach Mein ELSTER bereit.");
   }
   // Eine Kapitalgesellschaft bilanziert und zahlt Körperschaftsteuer: keine Anlage EÜR
-  if (form !== "ust" && isKapitalgesellschaft(company.rechtsform)) {
+  if (form !== "ust" && bilanziert(company.rechtsform)) {
     throw new AnnualError(`${company.rechtsform === "ug" ? "Eine UG" : "Eine GmbH"} gibt keine Anlage EÜR ab.`);
   }
   const data = form === "ust" ? await ustYear(year) : await euerYear(year);
