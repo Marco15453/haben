@@ -59,7 +59,7 @@ describe.skipIf(!testDatabaseUrl)("eBay-Löschmeldungen (Postgres)", () => {
     expect(JSON.stringify(audit)).not.toMatch(/privat|ciphertext/);
   });
   it("speichert weder manipulierte noch unsignierte Meldungen", async () => {
-    expect((await modul.empfangeEbayLoeschung(post(body, ""), key)).status).toBe(412);
+    expect((await modul.empfangeEbayLoeschung(post(body, ""), key)).status).toBe(404);
     expect((await modul.empfangeEbayLoeschung(post(body.replace("privater-name", "fremd")), key)).status).toBe(412);
     expect((await modul.ebayLoeschmeldungen()).anzahl).toBe(1);
   });
@@ -73,17 +73,17 @@ describe.skipIf(!testDatabaseUrl)("eBay-Löschmeldungen (Postgres)", () => {
     ).toBe(503);
     expect((await modul.empfangeEbayLoeschung(post("x".repeat(32769)), key)).status).toBe(413);
   });
-  it("weist ungültige Anfragen nach Methode und Header ab, bevor sie die Datenbank fragen", async () => {
+  it("weist ungültige Anfragen nach Methode und Header mit 404 ab, bevor sie die Datenbank fragen", async () => {
     const { db } = await import("../../db/index.ts");
     const select = vi.spyOn(db, "select");
     try {
       const url = "https://meldungen.example/api/eingang/ebay-kontoloeschung";
-      expect((await modul.empfangeEbayLoeschung(new Request(url, { method: "PUT" }), key)).status).toBe(405);
-      expect((await modul.empfangeEbayLoeschung(post(body, ""), key)).status).toBe(412);
-      expect((await modul.empfangeEbayLoeschung(post(body, "x".repeat(4097)), key)).status).toBe(412);
+      expect((await modul.empfangeEbayLoeschung(new Request(url, { method: "PUT" }), key)).status).toBe(404);
+      expect((await modul.empfangeEbayLoeschung(post(body, ""), key)).status).toBe(404);
+      expect((await modul.empfangeEbayLoeschung(post(body, "x".repeat(4097)), key)).status).toBe(404);
       const text = new Request(url, { method: "POST", headers: { "content-type": "text/plain", "x-ebay-signature": signature }, body });
-      expect((await modul.empfangeEbayLoeschung(text, key)).status).toBe(415);
-      expect((await modul.empfangeEbayLoeschung(new Request(url), key)).status).toBe(400);
+      expect((await modul.empfangeEbayLoeschung(text, key)).status).toBe(404);
+      expect((await modul.empfangeEbayLoeschung(new Request(url), key)).status).toBe(404);
       expect(select).not.toHaveBeenCalled();
     } finally {
       select.mockRestore();
@@ -95,7 +95,7 @@ describe.skipIf(!testDatabaseUrl)("eBay-Löschmeldungen (Postgres)", () => {
     expect(await response.json()).toEqual({
       challengeResponse: challengeAntwort("abc", "t".repeat(32), "https://meldungen.example/api/eingang/ebay-kontoloeschung"),
     });
-    expect((await modul.empfangeEbayLoeschung(new Request("https://fremd.example/api/eingang/ebay-kontoloeschung"), key)).status).toBe(400);
+    expect((await modul.empfangeEbayLoeschung(new Request("https://fremd.example/api/eingang/ebay-kontoloeschung"), key)).status).toBe(404);
   });
   it("lässt sich nicht versehentlich per TRUNCATE leeren", async () => {
     await expect(sql`truncate ebay_deletion_notifications`).rejects.toThrow();

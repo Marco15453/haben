@@ -71,25 +71,24 @@ export async function ebayLoeschmeldungen() {
   };
 }
 
-/** Keine Sitzung: Authentizität ausschließlich über eBays Signatur. Ohne vollständige Konfiguration 404. */
+/** Keine Sitzung: Authentizität ausschließlich über eBays Signatur. Ohne vollständige Konfiguration und auf ungültig geformte Anfragen 404. */
 export async function empfangeEbayLoeschung(request: Request, key?: (kid: string, ip: string) => Promise<string>) {
   const e = env();
   const headers = { "cache-control": "no-store" };
   const antwort = (text: string | null, status: number) => new Response(text, { status, headers });
   if (!e.EBAY_DELETION_URL || !e.EBAY_DELETION_TOKEN) return antwort(null, 404);
-  // Erst Methode, Challenge und Header prüfen, dann die Datenbank: ungültige Anfragen kosten keine Abfrage.
+  // Erst Methode, Challenge und Header prüfen, dann die Datenbank: Ungültige Anfragen kosten keine Abfrage und bekommen
+  // 404 wie ein nicht eingerichteter Empfang, damit niemand von außen erfährt, ob URL und Prüf-Token gesetzt sind.
   if (request.method === "GET") {
     const challenge = new URL(request.url).searchParams.get("challenge_code");
-    if (!challenge || challenge.length > 1024) return antwort("Ungültige Challenge.", 400);
+    if (!challenge || challenge.length > 1024) return antwort(null, 404);
     const verbindung = e.EBAY_DELETION_SETUP ? null : await empfangsverbindungOderStatus();
     if (typeof verbindung === "number") return antwort(null, verbindung);
     return Response.json({ challengeResponse: challengeAntwort(challenge, e.EBAY_DELETION_TOKEN, e.EBAY_DELETION_URL) }, { headers });
   }
-  if (e.EBAY_DELETION_SETUP) return antwort(null, 404);
-  if (request.method !== "POST") return antwort(null, 405);
-  if (request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() !== "application/json") return antwort(null, 415);
   const signature = request.headers.get("x-ebay-signature") ?? "";
-  if (!signature || signature.length > 4096) return antwort(null, 412);
+  const json = request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() === "application/json";
+  if (e.EBAY_DELETION_SETUP || request.method !== "POST" || !json || !signature || signature.length > 4096) return antwort(null, 404);
   const verbindung = await empfangsverbindungOderStatus();
   if (typeof verbindung === "number") return antwort(null, verbindung);
   const bytes = await readBodyLimited(request, 32_768);
