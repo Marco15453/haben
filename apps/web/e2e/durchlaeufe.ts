@@ -89,6 +89,8 @@ export const DURCHLAEUFE = {
   "kontakte-ort": 66,
   // Positionen eines Belegs am Handy (#1975): Knöpfe, Blatt und Zustände, Abschnitt von belege-steuern
   "belege-steuern-handy": 67,
+  // Geprüfter Bilanzbeginn für Einzelunternehmen (#418), ohne Daten der übrigen Durchläufe.
+  gewinnermittlung: 68,
 } as const;
 export type Durchlauf = keyof typeof DURCHLAEUFE;
 
@@ -172,6 +174,7 @@ export const TEILE = {
     "moco-import",
     "gbr",
     "ek",
+    "gewinnermittlung",
   ],
   importe: [
     "abschlusskontrollen",

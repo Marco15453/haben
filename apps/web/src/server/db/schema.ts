@@ -2593,8 +2593,6 @@ export const accountingTransitions = pgTable(
     openingEntryId: uuid("opening_entry_id").references(() => journalEntries.id, { onDelete: "restrict" }),
     balances: jsonb("balances").$type<{ account: string; saldo: Cents }[]>().notNull(),
     corrections: jsonb("corrections").$type<Uebergangskorrektur[]>().notNull(),
-    distributionYears: smallint("distribution_years").$type<1 | 2 | 3>().notNull(),
-    distributionBasis: text("distribution_basis"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -2602,11 +2600,7 @@ export const accountingTransitions = pgTable(
     check("accounting_transitions_year", sql`${t.year} between 2000 and 2100`),
     check("accounting_transitions_kind", sql`${t.kind} in ('wechsel','direkt')`),
     check("accounting_transitions_arrays", sql`jsonb_typeof(${t.balances}) = 'array' and jsonb_typeof(${t.corrections}) = 'array'`),
-    check("accounting_transitions_direct", sql`${t.kind} <> 'direkt' or (${t.corrections} = '[]'::jsonb and ${t.distributionYears} = 1)`),
-    check(
-      "accounting_transitions_verteilung",
-      sql`${t.distributionYears} between 1 and 3 and (${t.distributionYears} = 1 or length(trim(${t.distributionBasis})) >= 10 and ${t.distributionBasis} is not null)`,
-    ),
+    check("accounting_transitions_direct", sql`${t.kind} <> 'direkt' or ${t.corrections} = '[]'::jsonb`),
   ],
 );
 

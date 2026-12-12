@@ -1,6 +1,6 @@
 import { advanceReportingPosting, invoicePosting, gewinnermittlungImJahr, type InvoiceTotals, type Kontenrahmen } from "@haben/core";
 import { and, eq, isNull, sql } from "drizzle-orm";
-import { schema, type Tx } from "../../db/index.ts";
+import { schema, type Db, type Tx } from "../../db/index.ts";
 import { invoicePostingMode, invoiceTaxReader, invoiceVatDate } from "./invoice-tax.ts";
 
 type Invoice = typeof schema.invoices.$inferSelect;
@@ -38,7 +38,7 @@ export async function unbilledAdvanceRequest(invoice: Invoice, date: string, tx:
  * betragsgleicher Ersatz ändert sie nicht. Echte Entgeltkorrekturen bleiben eigene Buchungen (§ 252 HGB, § 17 UStG).
  * Entscheidung: https://github.com/Speicherstadt/haben/issues/750#issuecomment-6837873675
  */
-export async function advanceInvoicePosting(invoice: Invoice, totals: InvoiceTotals, frame: Kontenrahmen, tx: Tx, assetDisposal = false) {
+export async function advanceInvoicePosting(invoice: Invoice, totals: InvoiceTotals, frame: Kontenrahmen, tx: Db | Tx, assetDisposal = false) {
   const original = await invoiceTaxReader(tx).original(invoice);
   if (original.variant === null) {
     const [company] = await tx

@@ -1,4 +1,5 @@
-import { advanceInvoiceOrigin, advanceReceivables, gewinnermittlungImJahr, recordedTaxShares, type DeferredSettlement } from "@haben/core";
+import { advanceScope, advanceScopeIds } from "./advance-receivables-scope.ts";
+import { advanceReceivables, gewinnermittlungImJahr, recordedTaxShares, type DeferredSettlement } from "@haben/core";
 import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { invoiceTotalsById } from "./invoice-taxes.ts";
@@ -38,12 +39,15 @@ async function settlementsAt(ids: string[], cutoff: string, q: Db | Tx): Promise
 }
 
 /** Nur der additive Bilanzweg; Quelle für OPOS, Journalgegenprobe und Restlaufzeiten. */
-export async function advanceReceivablesAt(cutoff: string, q: Db | Tx = db) {
+export async function advanceReceivablesAt(cutoff: string, q: Db | Tx = db, includeTransitions = true) {
   const [company] = await q
     .select({ rechtsform: schema.company.rechtsform, bilanzAbJahr: schema.company.bilanzAbJahr, bilanzEinstieg: schema.company.bilanzEinstieg })
     .from(schema.company)
     .where(eq(schema.company.id, 1));
   if (!company || gewinnermittlungImJahr(company, Number(cutoff.slice(0, 4))) !== "bilanz") return advanceReceivables([], [], [], cutoff);
+  const legacyBefore = includeTransitions && company.bilanzEinstieg === "wechsel" && company.bilanzAbJahr !== null ? `${company.bilanzAbJahr}-01-01` : null;
+  const scope = await advanceScopeIds(q, legacyBefore);
+  if (!scope.length) return advanceReceivables([], [], [], cutoff);
   const i = schema.invoices;
   const rows = await q
     .select({
@@ -53,6 +57,7 @@ export async function advanceReceivablesAt(cutoff: string, q: Db | Tx = db) {
       kind: i.kind,
       variant: i.variant,
       advanceType: i.advanceType,
+      advanceAccounting: i.advanceAccounting,
       number: sql<string>`coalesce(${i.number},'')`,
       party: sql<string>`coalesce(${i.buyer}->>'name',${schema.contacts.name},'–')`,
       issueDate: i.issueDate,
@@ -64,25 +69,37 @@ export async function advanceReceivablesAt(cutoff: string, q: Db | Tx = db) {
     })
     .from(i)
     .leftJoin(schema.contacts, eq(schema.contacts.id, i.contactId))
-    .where(and(eq(i.status, "final"), eq(i.advanceAccounting, "deferred")))
+    .where(inArray(i.id, scope))
     .orderBy(asc(i.createdAt), asc(i.id));
   const alle = rows.map(({ serviceDate, serviceTo, serviceFrom, ...invoice }) => ({
     ...invoice,
     performanceDate: serviceDate ?? serviceTo ?? serviceFrom ?? invoice.issueDate,
   }));
-  const byId = new Map(alle.map((i) => [i.id, i]));
-  // Auch eine nach dem Wechsel ausgestellte Korrektur gehört zum ursprünglichen Verfahren (#418).
-  const invoices = alle.filter((i) => gewinnermittlungImJahr(company, Number(advanceInvoiceOrigin(i, byId).issueDate.slice(0, 4))) === "bilanz");
-  const ids = invoices.map((i) => i.id);
-  if (!ids.length) return advanceReceivables([], [], [], cutoff);
   const deductions = await q
     .select({ invoiceId: schema.invoiceLines.invoiceId, advanceId: schema.invoiceLines.deductionOf })
     .from(schema.invoiceLines)
-    .where(and(inArray(schema.invoiceLines.invoiceId, ids), isNotNull(schema.invoiceLines.deductionOf)));
-  return advanceReceivables(
-    invoices,
-    await settlementsAt(ids, cutoff, q),
-    deductions.map((d) => ({ ...d, advanceId: d.advanceId! })),
+    .where(and(inArray(schema.invoiceLines.invoiceId, scope), isNotNull(schema.invoiceLines.deductionOf)));
+  const { invoices, finalMembers, legacyFinals } = advanceScope(alle, company, legacyBefore, deductions);
+  const ids = invoices.map((i) => i.id);
+  if (!ids.length) return advanceReceivables([], [], [], cutoff);
+  const settled = await settlementsAt(ids, cutoff, q);
+  const deducts = deductions.map((d) => ({ ...d, advanceId: d.advanceId! }));
+  const stand = advanceReceivables(invoices, settled, deducts, cutoff);
+  if (!legacyFinals.size) return stand;
+  // Der bestehende Rechnungslader übernimmt alte Schlussbelege samt Storno-Erstattungen. Keine zweite OPOS-Kette daraus machen.
+  const finals = advanceReceivables(
+    invoices.filter((i) => finalMembers.has(i.id)),
+    settled,
+    deducts,
     cutoff,
   );
+  return {
+    ...stand,
+    invoiceIds: stand.invoiceIds.filter((id) => !finalMembers.has(id)),
+    positions: stand.positions.filter((p) => !legacyFinals.has(p.originId)),
+    receivables: stand.receivables - finals.receivables,
+    requests: stand.requests - finals.requests,
+    unbilled: stand.unbilled - finals.unbilled,
+    netAdvances: stand.netAdvances - finals.netAdvances,
+  };
 }

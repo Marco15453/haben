@@ -1,4 +1,4 @@
-import { INHABERKAPITAL, uebergangsanteil } from "@haben/core";
+import { INHABERKAPITAL, uebergangsgewinn } from "@haben/core";
 import { eq, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -49,8 +49,6 @@ export async function bilanzFestschreiben(actor: string, input: z.input<typeof b
       openingEntryId,
       balances,
       corrections: data.corrections,
-      distributionYears: data.distributionYears,
-      distributionBasis: data.distributionYears > 1 ? data.distributionBasis : null,
     });
     await tx.update(schema.company).set({ bilanzAbJahr: data.year, bilanzEinstieg: data.kind }).where(eq(schema.company.id, 1));
   });
@@ -59,5 +57,5 @@ export async function bilanzFestschreiben(actor: string, input: z.input<typeof b
 /** Nur die dokumentierte EÜR-Überleitung wirkt außerbilanziell; ein direkter Bilanzstart hat keine. */
 export async function bilanzUebergangsgewinn(year: number, q: Db | Tx = db): Promise<number> {
   const [beginn] = await q.select().from(schema.accountingTransitions).limit(1);
-  return beginn?.kind === "wechsel" ? uebergangsanteil(beginn.corrections, beginn.year, year, beginn.distributionYears) : 0;
+  return beginn?.kind === "wechsel" && beginn.year === year ? uebergangsgewinn(beginn.corrections) : 0;
 }

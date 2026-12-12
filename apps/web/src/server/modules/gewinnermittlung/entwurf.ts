@@ -1,3 +1,4 @@
+import { legacyAdvanceOpening } from "../rechnungen/index.ts";
 import { ACCOUNTS, carriesForward, geldkonto, isPrivateAccount, postenOf, type Uebergangskorrektur } from "@haben/core";
 import { and, eq, isNull, lt, ne, sql } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
@@ -43,15 +44,30 @@ export async function bilanzEntwurf(input: Beginn, today: string, q?: Db | Tx): 
     .map((r) => ({ account: r.account, saldo: Number(r.saldo), name: accountName(company.kontenrahmen, r.account) }));
   const hinweise = ["Inventur, Rückstellungen, Abgrenzungen und die bisherige steuerliche Berücksichtigung jeder Übergangsposition prüfen und ergänzen."];
   await bankbestaende(q, company.kontenrahmen, `${data.year - 1}-12-31`, balances, hinweise);
+  if (data.kind === "wechsel") {
+    for (const [account, saldo] of await legacyAdvanceOpening(data.year, company.kontenrahmen, q)) {
+      const vorhanden = balances.find((r) => r.account === account);
+      if (vorhanden) vorhanden.saldo += saldo;
+      else balances.push({ account, saldo, name: accountName(company.kontenrahmen, account) });
+    }
+  }
   const corrections: Uebergangskorrektur[] = [];
   if (data.kind === "wechsel") {
     const k = ACCOUNTS[company.kontenrahmen];
     for (const r of balances) {
-      if (r.account === k.forderungen || r.account === k.verbindlichkeiten)
+      if (r.saldo !== 0 && (r.account === k.forderungen || r.account === k.verbindlichkeiten || r.account === k.erhalteneAnzahlungen))
         corrections.push({ bezeichnung: accountName(company.kontenrahmen, r.account), betrag: r.saldo, begruendung: "" });
     }
   }
-  return { ...data, company, balances, corrections, hinweise, hindernisse: await einstiegHindernisse(q, company, data, today), stand: await buchungsstand(q) };
+  return {
+    ...data,
+    company,
+    balances: balances.filter((r) => r.saldo !== 0),
+    corrections,
+    hinweise,
+    hindernisse: await einstiegHindernisse(q, company, data, today),
+    stand: await buchungsstand(q),
+  };
 }
 
 async function bankbestaende(

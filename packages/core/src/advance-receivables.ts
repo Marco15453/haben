@@ -1,6 +1,6 @@
 import type { Cents } from "./money.ts";
 
-/** Nur festgeschriebene Belege mit dem neuen Bilanzverfahrensmarker; Altbelege liefert der Aufrufer nicht hierher. */
+/** Festgeschriebene Belege eines bilanzierten Verfahrens oder einer geprüften EÜR-Übergangskette; Auswahl beim Aufrufer. */
 export interface DeferredInvoice {
   id: string;
   correctsId: string | null;

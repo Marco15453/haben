@@ -5,7 +5,7 @@ description: "Vorbereitung der Bilanzierung für Einzelunternehmen: Bilanz, Anla
 
 # Entscheidung: Gewinnermittlung und Rechtsform trennen
 
-**Status:** lokale Umsetzung in getrennten Teilen; der Einstieg ist noch nicht über die Oberfläche freigeschaltet.
+**Status:** lokale Umsetzung; geprüfter Einstieg über die Oberfläche, noch kein veröffentlichter Pull Request.
 **Bezug:** [#418](https://github.com/Speicherstadt/haben/issues/418), [Freigabe der Aufteilung](https://github.com/Speicherstadt/haben/issues/418#issuecomment-7580198296).
 
 ## Getrennte Fragen
@@ -34,21 +34,27 @@ Die Rechtsform bleibt beim Wechsel erhalten. Jahresmodell und Inhaberkapital wer
 
 Für die Übergangseröffnung gilt der abgestimmte Ablauf: Erst das letzte EÜR-Jahr abschließen (EÜR vermerkt oder Jahr gesperrt), dann den Eröffnungsentwurf festschreiben. Die vorhandene Jahressperre schützt die früheren Buchungstage; es gibt keine zusätzliche Tagessperre. Solange das Vorjahr offen ist, bleibt der Entwurf neu erzeugbar.
 
-Offene Anzahlungen brauchen vor der Freischaltung einen Übergangstest je Richtung. Ihr Bestand steht im Eröffnungsentwurf, die bereits in der EÜR erfasste Einnahme oder Ausgabe im Übergangsgewinn. Bestehende Rechnungsketten behalten ihr gespeichertes Verfahren. Die genaue Aufstellung der Zu- und Abrechnungen wird vor diesem Teil an der amtlichen Anlage zu R 4.6 EStR geprüft und im Issue abgestimmt.
-
+Offene Anzahlungen brauchen vor der Freischaltung einen Übergangstest je Richtung. Ihr Bestand steht im Eröffnungsentwurf, die bereits in der EÜR erfasste Einnahme oder Ausgabe im Übergangsgewinn. Bestehende Rechnungsketten behalten ihr gespeichertes Verfahren. Die Aufstellung folgt der amtlichen Anlage zu R 4.6 EStR und der Abstimmung im Issue.
 
 ## Eröffnungsentwurf und Festschreibung
 
-Die neue Ereignistabelle hält Ausgangslage, geprüfte Bestände, begründete Übergangskorrekturen und gegebenenfalls die dokumentierte Gewinnverteilung fest. Der vorhandene Audit-Trigger zeichnet den Akteur auf; Änderungen, Löschen und TRUNCATE werden abgewiesen. Ein isoliertes Storno ihrer Eröffnungsbuchung ist ebenfalls gesperrt.
+Die neue Ereignistabelle hält Ausgangslage, geprüfte Bestände, begründete Übergangskorrekturen fest. Der vorhandene Audit-Trigger zeichnet den Akteur auf; Änderungen, Löschen und TRUNCATE werden abgewiesen. Ein isoliertes Storno ihrer Eröffnungsbuchung ist ebenfalls gesperrt.
 
 Ein Entwurf gehört zu einer wiederholbaren Datenbank-Momentaufnahme. Vor dem Festschreiben sperrt Haben zuerst die Kasse und dann die Audit-Kette und prüft den Datenstand erneut. Eine parallele Buchung oder geänderte Firmendaten machen den Entwurf ungültig. Eröffnung, Jahressperre des vermerkten EÜR-Vorjahres, Ereignis und Methodenbeginn werden in einer Transaktion gespeichert.
 
 Eine Eröffnung ohne Bestände braucht keine künstlichen Journalzeilen. Ihr dokumentierter Beginn wird von derselben Prüfung wie eine gewöhnliche Eröffnung berücksichtigt. Die geprüfte Kasse ersetzt den bisherigen EÜR-Kassenbestand, statt als weitere Einlage dazugezählt zu werden.
 
-Ein positiver Übergangsgewinn kann gemäß [R 4.6 Abs. 1 Satz 2 EStR](https://amtliche-handbuecher.bundesfinanzministerium.de/esth/2025/A-Einkommensteuergesetz/II-Einkommen-2-24b/3-Gewinn-4-7i/Paragraf-4/r-4-6.html) bei bestätigter steuerlicher Grundlage auf zwei oder drei Jahre verteilt werden. Standard ist das Wechseljahr; ein Übergangsverlust wird nicht verteilt. Die Beträge bleiben ganze Cent, ein Rest steht im letzten Verteilungsjahr. Die geprüfte [Aufstellung der Übergangskorrekturen](https://github.com/Speicherstadt/haben/issues/418#issuecomment-7615097525) unterscheidet den bisherigen EÜR-Ansatz von den Eröffnungsbeständen.
 
 Einkommensteuer, Mein-ELSTER-Übernahme, Vorauszahlungsprognose und SGE-Berichtsteil der E-Bilanz verwenden denselben steuerlichen Bilanzgewinn. Die Prognose rechnet die feststehende Übergangskorrektur nicht hoch. Beim Einzelunternehmen ist der bereits gebuchte Steuerplan die Grundlage; die für GmbH/UG nötige Überleitung von Handels- auf Steuer-AfA würde Sonder-AfA und IAB sonst doppelt berücksichtigen.
 
 Die amtlichen Taxonomien 6.9 und 6.10 liefern separate Auszüge für `legalFormEU`, einschließlich Privatkapital und steuerlicher Gewinnermittlung. Rechtsformfremde Positionen werden vor dem Export abgewiesen. Bestehende Kapitalgesellschaften behalten ihre bisherige Auswahl.
 
-Vor der Freischaltung fehlen noch die vollständige Behandlung beider Anzahlungsrichtungen und die zugehörigen Oberflächenprüfungen. Der Methodenbeginn bekommt deshalb noch keine allgemeine Speicherschnittstelle in den Firmendaten.
+Der Methodenbeginn wird ausschließlich über den geprüften Einstieg festgeschrieben; er ist kein frei änderbares Feld der Firmendaten. Übergangstests decken erhaltene und geleistete Anzahlungen, spätere Leistung, Storno und Rückzahlung ab.
+
+## Übergangsgewinn ohne Verteilung
+
+[Abstimmung vom 11. Dezember 2026](https://github.com/Speicherstadt/haben/issues/418#issuecomment-7633108008): Haben weist die vollständige Übergangskorrektur im Wechseljahr getrennt vom laufenden Bilanzgewinn aus. Haben verteilt sie nicht auf spätere Jahre. Einen Antrag auf Verteilung über zwei oder drei Jahre nach R 4.6 EStR stellt der Nutzer in Mein ELSTER.
+
+Erhaltene Altanzahlungen werden im Eröffnungsbestand abgegrenzt; spätere Buchungen ergänzen nur die Differenz zum bisherigen Rechnungsverfahren. Alte Belege und ihre Verfahrensmarker bleiben unverändert. Spätere Bilanzumbuchungen dürfen die Zahlungsgrundlage der abgeschlossenen EÜR nicht verändern. Eine geleistete Warenanzahlung ohne strukturiertes Nebenbuch wird als geprüfter Bestand ergänzt, samt begründeter Hinzurechnung des früheren EÜR-Abzugs.
+
+Beim Umsatzsteuer-Übergangstest bleiben bei offener Kundenforderung von 119,00 € und Lieferantenschuld von 47,60 € die Steuerbestände von 19,00 € bzw. 7,60 € getrennt erhalten. Sind sie noch nicht bezahlt und noch nicht in der EÜR berücksichtigt, ergibt die geprüfte Korrektur 60,00 €. Bei Ist-Versteuerung entsteht die Umsatzsteuer auf die Forderung erst mit der späteren Zahlung, bei Soll bereits vorher; die spätere Zahlung löst keinen zweiten Bilanzgewinn aus. Abweichende frühere Zahlungen oder steuerliche Ansätze sind einzeln zu prüfen.

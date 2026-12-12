@@ -122,20 +122,15 @@ describe.skipIf(!testDatabaseUrl)("Geprüfter Bilanzstart und EÜR-Wechsel (#418
     const data = await daten("direkt");
     await expect(wechsel.bilanzFestschreiben("test", { ...data, balances: [{ account: "1000", saldo: -1 }] }, heute)).rejects.toThrow(/Kasse/);
   });
-  it("eine bestätigte Verteilung wirkt nur in den gespeicherten Jahren", async () => {
+  it("weist den Übergangsgewinn vollständig im Wechseljahr aus und verteilt ihn nicht", async () => {
     await euerVermerkt();
     const data = {
       ...(await daten()),
       corrections: [{ bezeichnung: "Warenbestand", betrag: 100_001, begruendung: "In der EÜR bereits als Wareneinkauf abgezogen." }],
-      distributionYears: 3 as const,
     };
-    await expect(wechsel.bilanzFestschreiben("test", data, heute)).rejects.toThrow(/Grundlage/);
-    await wechsel.bilanzFestschreiben(
-      "test",
-      { ...data, verteilungBestaetigt: true, distributionBasis: "Bestätigte Verteilung auf Antrag gemäß R 4.6 EStR." },
-      heute,
-    );
-    expect(await Promise.all([2026, 2027, 2028, 2029, 2030].map((y) => wechsel.bilanzUebergangsgewinn(y)))).toEqual([0, 33_333, 33_333, 33_335, 0]);
+    await expect(wechsel.bilanzFestschreiben("test", { ...data, distributionYears: 3 } as typeof data, heute)).rejects.toThrow();
+    await wechsel.bilanzFestschreiben("test", data, heute);
+    expect(await Promise.all([2026, 2027, 2028, 2029, 2030].map((y) => wechsel.bilanzUebergangsgewinn(y)))).toEqual([0, 100_001, 0, 0, 0]);
   });
   it("weist eine Übergangskorrektur beim direkten Bilanzstart ab", async () => {
     const data = await daten("direkt");

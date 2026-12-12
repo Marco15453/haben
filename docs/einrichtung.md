@@ -189,7 +189,7 @@ Seltenes steht eingeklappt, mit dem Gesetzten in der Überschrift. Die Felder ge
 | Bank, IBAN, BIC | Zahlungsangaben auf der Rechnung. Die IBAN ist Pflicht zum Festschreiben; deutsche IBANen stehen beim Tippen gleich in Vierergruppen, das Feld nimmt nach dem Ländercode nur Ziffern und höchstens die zweiundzwanzig Zeichen einer deutschen IBAN an, und Haben prüft Form und Prüfziffer (ISO 13616) beim Speichern. Weitere Konten für einzelne Rechnungen oder Kunden: [Zahlungskonto](rechnungen-zahlung.md#zahlungskonto) |
 | Kontoinhaber | Nur nötig, wenn das Konto nicht auf den Firmennamen läuft. Steht im GiroCode, in der Fußzeile und in der E-Rechnung (BT-85); leer = Firmenname. Höchstens 70 Zeichen, siehe [GiroCode](rechnungen-zahlung.md#girocode) |
 | Gläubiger-ID | Nur für [SEPA-Lastschriften](kontakte.md#sepa-lastschriftmandate) nötig. Die Bundesbank vergibt sie auf Antrag; 18 Stellen wie `DE98ZZZ09999999999` |
-| Rechtsform | Einzelunternehmen, e.K. oder GbR (mit EÜR), GmbH oder UG (haftungsbeschränkt), siehe [unten](#rechtsform-einzelunternehmen-gmbh-oder-ug) |
+| Rechtsform | Einzelunternehmen, e.K., GbR (mit EÜR), GmbH oder UG (haftungsbeschränkt), siehe [unten](#rechtsform-einzelunternehmen-gmbh-oder-ug) |
 | Einkunftsart | Im Einzelunternehmen und in der GbR: selbständige Arbeit oder Gewerbebetrieb; bei e.K. Gewerbebetrieb. Für die Anlage EÜR, siehe [Jahreserklärungen](jahreserklaerung.md) |
 | Sitz bzw. Handelsniederlassung, Registergericht, Registernummer | Bei e.K. siehe [eingetragene Kaufleute](#eingetragene-kaufleute-ek). Bei GmbH und UG im Abschnitt **Handelsregister und Geschäftsführung**: wie im Registerauszug, etwa „Amtsgericht Bremen“ und „HRB 12345 HB“. Sie gehören in den Jahresabschluss (§ 264 Abs. 1a HGB), stehen auf der [Bilanz zur Hinterlegung](gmbh-abschluss.md#hinterlegung-beim-unternehmensregister-gmbh-und-ug) und auf jedem Geschäftsbrief (siehe [Pflichtangaben einer GmbH oder UG](rechnungen.md#pflichtangaben-einer-gmbh-oder-ug)). Sitz laut Gesellschaftsvertrag; leer = Ort der Anschrift |
 | Geschäftsführer | Nur GmbH und UG: alle Geschäftsführer, einer je Zeile, mit Familiennamen und mindestens einem ausgeschriebenen Vornamen, etwa „Erika Mustermann“ (§ 35a Abs. 1 GmbHG). Stehen im Fuß von Rechnung, Angebot, Mahnung und Lieferschein und unter E-Mails an Kunden |
@@ -241,7 +241,7 @@ Gebraucht werden sie für Nachrichten, Postfach und [Bankverbindung ändern](fin
 
 Die Rechtsform bestimmt, wohin Geld zwischen dem Unternehmen und dir gebucht wird und welche Erklärungen Haben anbietet.
 
-| | Einzelunternehmen und e.K. (mit EÜR) | GbR (mit EÜR) | GmbH, UG (haftungsbeschränkt) |
+| | Einzelunternehmen und e.K. | GbR (mit EÜR) | GmbH, UG (haftungsbeschränkt) |
 | --- | --- | --- | --- |
 | Geld vom und an den Inhaber | Privateinlage und Privatentnahme | Privateinlage und Privatentnahme mit dem Gesellschafter | Gesellschafter-Verrechnungskonto: SKR03 0730, SKR04 3510 „Verbindlichkeiten gegenüber Gesellschaftern“, für beide Richtungen |
 | Beleg aus eigenem Geld bezahlt | „Privat bezahlt (Privateinlage)“ | „Privat bezahlt (Privateinlage)“, mit Gesellschafter | „Vom Gesellschafter ausgelegt (Verrechnungskonto)“ |
@@ -249,7 +249,7 @@ Die Rechtsform bestimmt, wohin Geld zwischen dem Unternehmen und dir gebucht wir
 | Kasse | „Einlage“ und „Entnahme“ | „Einlage“ und „Entnahme“ mit Gesellschafter | „Vom Gesellschafter“ und „An den Gesellschafter“ |
 | Privatanteile, Kfz-Privatnutzung | ja | ja | nein |
 | [Pauschalen](pauschalen.md), Spende | ja | nein | nein |
-| Anlage EÜR | ja | ja, Abgabe in Mein ELSTER | nein |
+| Anlage EÜR | bis zum Bilanzbeginn | ja, Abgabe in Mein ELSTER | nein |
 | [Feststellung](jahreserklaerung.md#feststellung-für-die-gbr): Gewinnanteile je Gesellschafter | nein | ja | nein |
 | [Gewinn für die Einkommensteuer](jahreserklaerung.md#für-die-einkommensteuer), [Herabsetzung der Einkommensteuer-Vorauszahlungen](finanzamt.md#vorauszahlungen-herabsetzen) | ja | nein | nein |
 | [Gesellschafter-Geschäftsführer](lohn.md#was-haben-abrechnet) im Lohn | nein | nein | ja |
@@ -269,6 +269,19 @@ Die Rechtsform bestimmt, wohin Geld zwischen dem Unternehmen und dir gebucht wir
 
 Die Rechtsform lässt sich nur vor der ersten Buchung festlegen ([Sperren](#wann-sich-die-einstellungen-ändern-lassen)), ausgenommen der Wechsel Einzelunternehmen ↔ e.K.: Ein Wechsel des Rechtsträgers braucht eine eigene Buchhaltung.
 
+### Gewinnermittlung: EÜR oder Bilanz
+
+Einzelunternehmen und e.K. beginnen in Haben mit EÜR. Unter **Einstellungen › Firma › Gewinnermittlung › Bilanzbeginn vorbereiten** kannst du zum 1. Januar eines Jahres auf Bilanz umstellen. Die Rechtsform und Privatkonten bleiben erhalten. Ergebnis, Einlagen und Entnahmen werden im Inhaberkapital vorgetragen; Körperschaftsteuer, Ausschüttung und Hinterlegung werden dadurch nicht freigeschaltet.
+
+1. **Ausgangslage wählen:** „Bisher EÜR“ für einen Wechsel; „Ich bilanziere bereits / starte direkt mit Bilanz“ für die Übernahme geprüfter Anfangssalden. Der direkte Einstieg erzeugt keinen EÜR-Übergangsgewinn und darf frühere EÜR-Buchungen in Haben nicht umdeuten.
+2. **Entwurf erzeugen und prüfen:** Bestände anhand von Kontoauszügen, Inventur und Unterlagen ergänzen. Vermögen positiv, Schulden negativ; Inhaberkapital berechnet Haben. Beim EÜR-Wechsel jede Zu- und Abrechnung mit ihrem bisherigen steuerlichen Ansatz begründen. Offene Bruttobeträge und Umsatzsteuer getrennt prüfen; nicht pauschal Forderungen minus Verbindlichkeiten übernehmen.
+3. **Vorjahr abschließen:** Beim EÜR-Wechsel muss die EÜR-Abgabe des Vorjahres vermerkt oder das Jahr gesperrt sein. Bis dahin bleibt der Entwurf neu erzeugbar. Im ersten Bilanzjahr dürfen noch keine Buchungen stehen.
+4. **Ausdrücklich festschreiben:** Nach der Prüfung speichert Haben Eröffnung, Übergangsrechnung und Methodenbeginn gemeinsam und unveränderlich. Ändert sich der Datenstand vor dem Bestätigen, musst du den Entwurf neu erzeugen. Eingaben im Entwurf sind bis dahin nicht gespeichert. Ein isoliertes Storno oder ein Rückwechsel zur EÜR ist nicht vorgesehen.
+
+Frühere Jahre bleiben beim EÜR-Wechsel EÜR. Ab dem Bilanzjahr findest du Bilanz, GuV und E-Bilanz unter **Jahresabschluss**. Die Einkommensteuer und die E-Bilanz verwenden denselben steuerlichen Gewinn. Haben weist den Übergangsgewinn im Wechseljahr gesondert aus und verteilt ihn nicht; einen Antrag auf Verteilung über zwei oder drei Jahre nach [R 4.6 EStR](https://amtliche-handbuecher.bundesfinanzministerium.de/esth/2025/A-Einkommensteuergesetz/II-Einkommen-2-24b/3-Gewinn-4-7i/Paragraf-4/r-4-6.html) stellst du selbst in Mein ELSTER.
+
+Erhaltene und geleistete Anzahlungen gehören mit ihrem Bestand in die Eröffnung und mit ihrer bisherigen EÜR-Wirkung in die Übergangsrechnung. Für geleistete Anzahlungen ohne eigenes Nebenbuch ergänzt du Bestand und Begründung anhand deiner Unterlagen. Alte Rechnungsketten behalten ihre gespeicherten Verfahren. Ein BWA-Zeitraum darf nicht beide Gewinnermittlungen umfassen; ein Vergleich mit einem anders ermittelten Vorjahr entfällt mit Hinweis.
+
 ### Eingetragene Kaufleute (e.K.)
 
 1. Unter **Firmendaten › Steuern › Rechtsform** „Eingetragene Kaufleute (e.K.)“ wählen.
@@ -279,7 +292,7 @@ Außerdem gilt für e.K.:
 
 - **Auf Belegen:** Die Angaben erscheinen automatisch auf neuen Rechnungen, Angeboten, Auftragsbestätigungen, Lieferscheinen und Mahnungen sowie in Geschäfts-E-Mails ([§ 37a HGB](https://www.gesetze-im-internet.de/hgb/__37a.html)). Es gibt keine Geschäftsführungs- oder Aufsichtsratsangaben. Bereits erzeugte Belege und ihre PDFs bleiben unverändert; neue Briefe zu älteren Belegen verwenden die heutigen Firmendaten.
 - **Umstellen:** Ein bestehendes Einzelunternehmen lässt sich auch nach der ersten Buchung auf e.K. umstellen und nach Löschung der Eintragung zurückstellen: Es bleibt derselbe Rechtsträger mit denselben Privatkonten und Buchungen. Andere Rechtsformwechsel und die Sperren für Kontenrahmen und Versteuerung bleiben bestehen.
-- **Nur mit EÜR:** Haben unterstützt e.K. hier mit EÜR, soweit die Voraussetzungen nach [§ 4 Abs. 3 EStG](https://www.gesetze-im-internet.de/estg/__4.html) vorliegen. Handelsrechtliche Befreiung und steuerliche Buchführungspflicht sind getrennt zu prüfen ([§ 241a HGB](https://www.gesetze-im-internet.de/hgb/__241a.html), [§ 141 AO](https://www.gesetze-im-internet.de/ao_1977/__141.html)). Ein bilanzierendes Einzelunternehmen unterstützt Haben nicht.
+- **Gewinnermittlung:** EÜR nur bei erfüllten Voraussetzungen nach [§ 4 Abs. 3 EStG](https://www.gesetze-im-internet.de/estg/__4.html); andernfalls den [Bilanzbeginn](#gewinnermittlung-eür-oder-bilanz) vorbereiten. Handelsrechtliche Befreiung und steuerliche Buchführungspflicht sind getrennt zu prüfen ([§ 241a HGB](https://www.gesetze-im-internet.de/hgb/__241a.html), [§ 141 AO](https://www.gesetze-im-internet.de/ao_1977/__141.html)).
 
 ### GbR, GmbH und UG
 

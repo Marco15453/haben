@@ -1,4 +1,4 @@
-import { kleinunternehmerForMonth } from "../stammdaten/index.ts";
+import { kleinunternehmerForMonth, loadCompany } from "../stammdaten/index.ts";
 import { leereEuerAusJournal, type EuerAusJournal, type Kontenrahmen } from "@haben/core";
 import { and, asc, eq, gte, inArray, lt, ne, sql } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
@@ -130,7 +130,10 @@ export async function euerAusJournal(year: number, q: Db | Tx = db, ohneManuelle
   const verrechnet = await verrechnungenImJahr(q, year);
   const einfacheBelege = [...zielVon.values()].flatMap((z) => (!z.invoiceId && z.documentId ? [z.documentId] : []));
   const belegIds = [...new Set([...einfacheBelege, ...verrechnet.map((v) => v.dokumentId)])];
-  const gebuchtVon = { invoice: await buchungenJe(q, "invoice", rechnungIds), document: await buchungenJe(q, "document", belegIds) };
+  // Spätere Bilanzumbuchungen einer Altanzahlung verändern nicht deren bereits abgeschlossene EÜR-Zahlungsgrundlage.
+  const firma = await loadCompany(q);
+  const vorBilanz = firma.bilanzEinstieg === "wechsel" && firma.bilanzAbJahr && year < firma.bilanzAbJahr ? `${firma.bilanzAbJahr}-01-01` : undefined;
+  const gebuchtVon = { invoice: await buchungenJe(q, "invoice", rechnungIds, vorBilanz), document: await buchungenJe(q, "document", belegIds, vorBilanz) };
   const ausgleicheVon = await ausgleichsBuchungenJe(q, rechnungIds);
   // Verrechnungen des Jahres (#274): Sie nehmen das Entgelt der Gegenrechnung aus dem Steuermix, an ihrer Stelle in der
   // Reihenfolge der Buchungen — sonst teilt die EÜR eine Zahlung über die volle Rechnung (#877, Befund 3)
