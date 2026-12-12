@@ -82,7 +82,7 @@ describe.skipIf(!testDatabaseUrl)("Steuerlicher Bilanzgewinn für Anlage G/S und
       expect(bericht.issues).toEqual([]);
       expect(ebilanzPruefen({ year: 2027, ...bericht.daten }).get("fpl")).toBe(gewinn.gewinn);
       const { annualOverview } = await import("./annual.ts");
-      expect((await annualOverview(2027, "2028-03-01")).est?.gewinn).toBe(gewinn.gewinn);
+      expect((await annualOverview(2027, "2028-03-01")).est).toMatchObject({ gewinn: gewinn.gewinn, gewinnermittlung: "bilanz", uebergang: 25_000 });
       await sql`update company set taxpayer='{"a":{"vorname":"Max","name":"Muster"}}'`;
       const { meinElsterWerte } = await import("./mein-elster.ts");
       const est = await meinElsterWerte("est", 2027, "2028-03-01");

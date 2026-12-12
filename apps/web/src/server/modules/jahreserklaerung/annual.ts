@@ -509,6 +509,9 @@ export interface EstGewinn {
   taetigkeit: string;
   /** Steuerlicher Gewinn nach der Gewinnermittlung des jeweiligen Jahres. */
   gewinn: Cents;
+  gewinnermittlung: "euer" | "bilanz";
+  /** Im Gesamtgewinn enthalten, nur im Wechseljahr; keine automatische Verteilung (R 4.6 EStR). */
+  uebergang: Cents;
   issues: Issue[];
 }
 
@@ -672,6 +675,8 @@ export async function annualOverview(year: number, today: string) {
           einkunftsart: company.einkunftsart,
           taetigkeit: company.taetigkeit,
           gewinn: steuergewinn.gewinn,
+          gewinnermittlung: gewinnermittlungImJahr(company, year),
+          uebergang: "uebergang" in steuergewinn ? steuergewinn.uebergang : 0,
           issues: estGewinnIssues(company, steuergewinn, year, today),
         } satisfies EstGewinn)
       : null,

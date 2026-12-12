@@ -72,11 +72,11 @@ export interface PrepaymentBasis {
   year: number;
   /** Stichtag der Zahlen (heute) */
   until: string;
-  /** Gewinn laut EÜR vom 1. Januar bis heute */
+  /** Steuerlicher Gewinn des laufenden Jahres */
   profitSoFar: Cents;
   /** Auf das Jahr hochgerechnet (taggenau) */
   profitForecast: Cents;
-  /** Gewinn des Vorjahres laut EÜR */
+  /** Steuerlicher Gewinn des Vorjahres */
   profitLastYear: Cents;
   einkunftsart: "gewerbe" | "selbstaendig" | null;
 }
