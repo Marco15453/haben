@@ -1,11 +1,11 @@
 import { einzelBilanzgewinn } from "./bilanzgewinn.ts";
-import { einzelKapitalZuordnung } from "./einzelkapital.ts";
 import { abgabeNichtErsetzt } from "./abgabe-stand.ts";
 import {
   anlagenspiegelZeile,
   depreciationAccount,
   ebilanzPosition,
   ebilanzZuordnung,
+  einzelKapitalZuordnung,
   gewinnermittlungImJahr,
   isEinzelunternehmen,
   nutztHandelsplan,
