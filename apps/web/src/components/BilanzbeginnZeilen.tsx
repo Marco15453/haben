@@ -2,7 +2,17 @@ import { Field } from "./Field.tsx";
 export type BilanzSaldo = { account: string; saldo: string; name?: string };
 export type BilanzKorrektur = { bezeichnung: string; betrag: string; begruendung: string };
 
-export function BilanzBestaende({ rows, onChange }: { rows: BilanzSaldo[]; onChange: (rows: BilanzSaldo[]) => void }) {
+export function BilanzBestaende({
+  rows,
+  onChange,
+  error,
+  names,
+}: {
+  names: Record<string, string>;
+  rows: BilanzSaldo[];
+  onChange: (rows: BilanzSaldo[]) => void;
+  error: (key: string) => string | undefined;
+}) {
   return (
     <section className="card stack" aria-labelledby="bilanz-bestaende">
       <h2 id="bilanz-bestaende">Eröffnungsbestände prüfen</h2>
@@ -11,9 +21,13 @@ export function BilanzBestaende({ rows, onChange }: { rows: BilanzSaldo[]; onCha
         Steuerkonten getrennt von den offenen Bruttobeträgen prüfen.
       </p>
       {rows.map((r, index) => (
-        <div className="stack" key={index}>
+        <div className="stack" key={index} style={{ contentVisibility: "auto", containIntrinsicSize: "auto 220px" }}>
           <div className="form-row cols-2">
-            <Field label={`Konto ${index + 1}`} hint={r.name ?? "Vierstellige Sachkontonummer aus deinem Kontenrahmen"}>
+            <Field
+              error={error(`konto-${index}`)}
+              label={`Konto ${index + 1}`}
+              hint={names[r.account] ?? r.name ?? "Vierstellige Sachkontonummer aus deinem Kontenrahmen"}
+            >
               {(control) => (
                 <input
                   {...control}
@@ -25,7 +39,7 @@ export function BilanzBestaende({ rows, onChange }: { rows: BilanzSaldo[]; onCha
                 />
               )}
             </Field>
-            <Field label={`Saldo ${index + 1} in €`}>
+            <Field error={error(`saldo-${index}`)} label={`Saldo ${index + 1} in €`}>
               {(control) => (
                 <input
                   {...control}
@@ -45,15 +59,27 @@ export function BilanzBestaende({ rows, onChange }: { rows: BilanzSaldo[]; onCha
         </div>
       ))}
       <div>
-        <button type="button" className="btn btn-dashed" disabled={rows.length >= 500} onClick={() => onChange([...rows, { account: "", saldo: "" }])}>
-          Bestand ergänzen
-        </button>
+        {rows.length >= 500 ? (
+          <p className="field-hint">Höchstens 500 Eröffnungsbestände.</p>
+        ) : (
+          <button type="button" className="btn btn-dashed" onClick={() => onChange([...rows, { account: "", saldo: "" }])}>
+            Bestand ergänzen
+          </button>
+        )}
       </div>
     </section>
   );
 }
 
-export function BilanzKorrekturen({ rows, onChange }: { rows: BilanzKorrektur[]; onChange: (rows: BilanzKorrektur[]) => void }) {
+export function BilanzKorrekturen({
+  rows,
+  onChange,
+  error,
+}: {
+  rows: BilanzKorrektur[];
+  onChange: (rows: BilanzKorrektur[]) => void;
+  error: (key: string) => string | undefined;
+}) {
   return (
     <section className="card stack" aria-labelledby="bilanz-korrekturen">
       <h2 id="bilanz-korrekturen">Übergangsgewinn prüfen</h2>
@@ -62,9 +88,9 @@ export function BilanzKorrekturen({ rows, onChange }: { rows: BilanzKorrektur[];
         wurde. Die Vorschläge sind noch keine geprüfte Übergangsrechnung.
       </p>
       {rows.map((r, index) => (
-        <div className="stack" key={index}>
+        <div className="stack" key={index} style={{ contentVisibility: "auto", containIntrinsicSize: "auto 220px" }}>
           <div className="form-row cols-2">
-            <Field label={`Übergangsposition ${index + 1}`}>
+            <Field error={error(`position-${index}`)} label={`Übergangsposition ${index + 1}`}>
               {(control) => (
                 <input
                   {...control}
@@ -76,7 +102,7 @@ export function BilanzKorrekturen({ rows, onChange }: { rows: BilanzKorrektur[];
                 />
               )}
             </Field>
-            <Field label={`Korrektur ${index + 1} in €`}>
+            <Field error={error(`korrektur-${index}`)} label={`Korrektur ${index + 1} in €`}>
               {(control) => (
                 <input
                   {...control}
@@ -88,7 +114,7 @@ export function BilanzKorrekturen({ rows, onChange }: { rows: BilanzKorrektur[];
               )}
             </Field>
           </div>
-          <Field label={`Steuerliche Begründung ${index + 1}`}>
+          <Field error={error(`grund-${index}`)} label={`Steuerliche Begründung ${index + 1}`}>
             {(control) => (
               <textarea
                 {...control}
@@ -108,14 +134,13 @@ export function BilanzKorrekturen({ rows, onChange }: { rows: BilanzKorrektur[];
         </div>
       ))}
       <div>
-        <button
-          type="button"
-          className="btn btn-dashed"
-          disabled={rows.length >= 100}
-          onClick={() => onChange([...rows, { bezeichnung: "", betrag: "", begruendung: "" }])}
-        >
-          Übergangsposition ergänzen
-        </button>
+        {rows.length >= 100 ? (
+          <p className="field-hint">Höchstens 100 Übergangspositionen.</p>
+        ) : (
+          <button type="button" className="btn btn-dashed" onClick={() => onChange([...rows, { bezeichnung: "", betrag: "", begruendung: "" }])}>
+            Übergangsposition ergänzen
+          </button>
+        )}
       </div>
     </section>
   );

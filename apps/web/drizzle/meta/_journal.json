@@ -3284,6 +3284,13 @@
       "when": 1797045023007,
       "tag": "0468_uebergangsgewinn_pruefung",
       "breakpoints": true
+    },
+    {
+      "idx": 469,
+      "version": "7",
+      "when": 1797061247618,
+      "tag": "0469_bilanzbeginn_suchpfad",
+      "breakpoints": true
     }
   ]
 }

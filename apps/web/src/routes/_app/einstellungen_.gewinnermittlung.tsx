@@ -3,6 +3,9 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
 import { BilanzbeginnEntwurf } from "../../components/BilanzbeginnEntwurf.tsx";
+import { useFokusNachSperre } from "../../lib/use-fokus-nach-sperre.ts";
+import { Optionsfelder } from "../../components/Optionsfelder.tsx";
+import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { Field } from "../../components/Field.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { useAction } from "../../lib/use-action.ts";
@@ -14,14 +17,17 @@ export const Route = createFileRoute("/_app/einstellungen_/gewinnermittlung")({
   component: Bilanzbeginn,
 });
 function Bilanzbeginn() {
-  const { company, beginn } = Route.useLoaderData();
+  const { company, beginn, names } = Route.useLoaderData();
   const [year, setYear] = useState(currentYear());
+  const check = useSubmitCheck({ year: Number.isInteger(year) && year >= 2000 && year <= 2100 ? null : "Wähle ein Jahr von 2000 bis 2100." });
   const [kind, setKind] = useState<"wechsel" | "direkt">("wechsel");
   const [entwurf, setEntwurf] = useState<Awaited<ReturnType<typeof getBilanzEntwurf>> | null>(null);
   const laden = useServerFn(getBilanzEntwurf);
   const action = useAction();
+  useFokusNachSperre(action.busy);
   function erzeugen(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!check.check()) return;
     void action.run(async () => {
       setEntwurf(await laden({ data: { year, kind } }));
     });
@@ -47,11 +53,12 @@ function Bilanzbeginn() {
               : "Direkter Bilanzstart mit übernommenen Anfangssalden; kein EÜR-Übergang."}{" "}
             Der Einstieg ist festgeschrieben.
           </p>
+          <p>Kontenrahmen: {company.kontenrahmen}</p>
           <h3>Eröffnungsbestände</h3>
           <ul>
             {beginn.balances.map((r) => (
               <li key={r.account}>
-                Konto {r.account}: <span className="amount">{formatEuro(r.saldo)}</span>
+                Konto {r.account} – {names[r.account] ?? "Sachkonto"}: <span className="amount">{formatEuro(r.saldo)}</span>
               </li>
             ))}
           </ul>
@@ -70,31 +77,39 @@ function Bilanzbeginn() {
               <p>Vollständig im Wechseljahr ausgewiesen. Eine Verteilung beantragst du selbst in Mein ELSTER.</p>
             </>
           )}
+          <div>
+            <Link className="btn btn-primary" to="/abschluss/$jahr" params={{ jahr: String(beginn.year) }}>
+              Geschäftsjahr {beginn.year} ansehen
+            </Link>
+          </div>
         </section>
       ) : entwurf ? (
         <BilanzbeginnEntwurf entwurf={entwurf} onReset={() => setEntwurf(null)} />
       ) : (
-        <form className="card stack" aria-label="Bilanzbeginn vorbereiten" onSubmit={erzeugen}>
+        <form noValidate ref={check.form} className="card stack" aria-label="Bilanzbeginn vorbereiten" onSubmit={erzeugen}>
           <h2>Eröffnungsbilanz vorbereiten</h2>
           <p>
             Die Rechtsform bleibt erhalten. Privatkonten bleiben verfügbar. Der Einstieg gilt ab dem 1. Januar und wird erst nach Prüfung der Bestände
             festgeschrieben.
           </p>
-          <div className="form-row cols-2">
-            <Field label="Erstes Bilanzjahr in Haben">
-              {(control) => (
-                <input {...control} required type="number" min={2000} max={currentYear()} value={year} onChange={(e) => setYear(Number(e.target.value))} />
-              )}
-            </Field>
-            <Field label="Bisherige Gewinnermittlung">
-              {(control) => (
-                <select {...control} value={kind} onChange={(e) => setKind(e.target.value as "wechsel" | "direkt")}>
-                  <option value="wechsel">Bisher EÜR – zur Bilanz wechseln</option>
-                  <option value="direkt">Ich bilanziere bereits / starte direkt mit Bilanz</option>
-                </select>
-              )}
-            </Field>
-          </div>
+          <fieldset className="fieldset-plain" disabled={action.busy}>
+            <div className="form-row cols-2">
+              <Field label="Erstes Bilanzjahr in Haben" error={check.error("year")}>
+                {(control) => (
+                  <input {...control} required type="number" min={2000} max={2100} value={year} onChange={(e) => setYear(Number(e.target.value))} />
+                )}
+              </Field>
+              <Optionsfelder
+                label="Bisherige Gewinnermittlung"
+                options={[
+                  { value: "wechsel", label: "Bisher EÜR – zur Bilanz wechseln" },
+                  { value: "direkt", label: "Ich bilanziere bereits / starte direkt mit Bilanz" },
+                ]}
+                value={kind}
+                onChange={setKind}
+              />
+            </div>
+          </fieldset>
           <p>
             {kind === "wechsel"
               ? "Vor dem Festschreiben muss das letzte EÜR-Jahr abgeschlossen sein: EÜR-Abgabe vermerkt oder Jahr gesperrt. Die Übergangsrechnung verhindert eine doppelte oder fehlende Gewinnberücksichtigung."

@@ -88,7 +88,15 @@ function BwaPage() {
           </div>
           <h1>BWA {bwaZeitraumText(zeitraum)}</h1>
         </div>
-        <ZeitraumImKopf jahr={jahr} art={art} zeitraum={zeitraum} vergleich={vergleich} neu={neu} leer={suche.leer}>
+        <ZeitraumImKopf
+          jahr={jahr}
+          art={art}
+          zeitraum={zeitraum}
+          vergleich={vergleich}
+          vergleichEntfaellt={Boolean(bericht.vergleichHinweis)}
+          neu={neu}
+          leer={suche.leer}
+        >
           <Export wahl={{ jahr, art, zeitraum, vergleich }} leer={suche.leer === 1} />
         </ZeitraumImKopf>
       </div>
@@ -182,6 +190,7 @@ function ZeitraumImKopf({
   art,
   zeitraum,
   vergleich,
+  vergleichEntfaellt,
   neu,
   leer,
   children,
@@ -190,6 +199,7 @@ function ZeitraumImKopf({
   art: string;
   zeitraum: Zeitraum;
   vergleich: Vergleich;
+  vergleichEntfaellt: boolean;
   neu: (s: Partial<Suche>) => void;
   leer: Suche["leer"];
   /** Knöpfe nach der Auswahl */
@@ -227,7 +237,7 @@ function ZeitraumImKopf({
           <select {...control} value={vergleich} onChange={(e) => neu({ vergleich: e.target.value as Vergleich })}>
             {VERGLEICHE.map(([value, label]) => (
               <option key={value} value={value}>
-                {label}
+                {vergleichEntfaellt && value === vergleich ? `${label} entfällt` : label}
               </option>
             ))}
           </select>

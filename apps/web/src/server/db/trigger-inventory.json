@@ -4450,19 +4450,19 @@
     },
     {
       "name": "public.haben_check_transition_company()",
-      "config": [],
+      "config": ["search_path=public, pg_temp"],
       "language": "plpgsql",
       "securityDefiner": false,
       "sourceHash": "7b02db0e0800b1556dae05654a74699a50bb3fbf041f8fa552bb8b7dec953999",
-      "definitionHash": "38ae0b346d5a15fb923119d470db16ccaeadec463e5d414e7ba45956fd26fe2c"
+      "definitionHash": "324263bc1b43d50bd5c1c3d417beac8cafcc13509cf6b77d6b3da75d4be173b8"
     },
     {
       "name": "public.haben_check_transition_reversal()",
-      "config": [],
+      "config": ["search_path=public, pg_temp"],
       "language": "plpgsql",
       "securityDefiner": false,
       "sourceHash": "eafae3296e49a42e7ce844155cb5a1873a20a80687cf869cc6d39e3b61c0a82a",
-      "definitionHash": "de8c28eee78539b800aeb4d62c5cc08625c3832c335fd00f6d7da4bee72bae5f"
+      "definitionHash": "cf417f790ae5f2ada450d25915f520680c6d7ca894317c7397746262a6d4a261"
     },
     {
       "name": "public.haben_check_year_open()",
@@ -4722,11 +4722,11 @@
     },
     {
       "name": "public.haben_require_company_transition()",
-      "config": [],
+      "config": ["search_path=public, pg_temp"],
       "language": "plpgsql",
       "securityDefiner": false,
       "sourceHash": "c0112597376fc9af09ba9539567308f5b0050be522584837f985852bdc7244ee",
-      "definitionHash": "c455d85a621ace268037e114265882316891a6f41e3617eca3f5f5bbd5ee6b6f"
+      "definitionHash": "4e33c102c86eb0f9b2b5aa91fa67b1ce838bdb5c1ae75c7bcde7a737eb30f91b"
     },
     {
       "name": "public.haben_require_locked_entry()",
@@ -4738,11 +4738,11 @@
     },
     {
       "name": "public.haben_require_transition_complete()",
-      "config": [],
+      "config": ["search_path=public, pg_temp"],
       "language": "plpgsql",
       "securityDefiner": false,
       "sourceHash": "2eff64e9e046ea5dcaca341a70dc8d38e9a6c067534ab546be18f023c1119deb",
-      "definitionHash": "e2a10e7231d4c028487c073ea6ec210784a9c8dfd20e41cde8d8c8d9b7044319"
+      "definitionHash": "8730e32146455a645ed0aa06315b7d2a1296bcd572eec8f7e41d793427693f1f"
     },
     {
       "name": "public.haben_seal()",

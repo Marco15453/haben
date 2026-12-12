@@ -86,7 +86,7 @@ describe("Jahresabschluss: Hinweis bei fehlendem ERiC", () => {
     expect(html).not.toContain(HINWEIS);
   });
 
-  it("zeigt ihn im Einzelunternehmen nicht: dort gibt es keinen Sendekasten", () => {
+  it("zeigt ihn im EÜR-Jahr nicht: dort gibt es keinen Sendekasten", () => {
     const { elster } = gmbh(2025, "gmbh", null);
     const html = seite({
       year: 2025,
@@ -102,7 +102,7 @@ describe("Jahresabschluss: Hinweis bei fehlendem ERiC", () => {
       steuern: null,
       elster,
     });
-    expect(html).toContain("Einen Jahresabschluss mit Bilanz gibt es für GmbH und UG");
+    expect(html).toContain("Für dieses Jahr gilt die EÜR.");
     expect(html).not.toContain(SENDEKASTEN);
     expect(html).not.toContain(HINWEIS);
   });

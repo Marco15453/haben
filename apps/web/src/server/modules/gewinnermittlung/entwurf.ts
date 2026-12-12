@@ -3,11 +3,11 @@ import { ACCOUNTS, carriesForward, geldkonto, isPrivateAccount, postenOf, type U
 import { and, eq, isNull, lt, ne, sql } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
-import { accountName } from "../buchhaltung/index.ts";
+import { accountName, knownAccounts } from "../buchhaltung/index.ts";
 import { kontoStandAm } from "../bank/index.ts";
 import { refreshOwnAccountNames } from "../eigene-konten/index.ts";
 import { bilanzBeginnSchema } from "./eingabe.ts";
-import { einstiegHindernisse } from "./pruefung.ts";
+import { einstiegHindernisse, euerVorjahrAbgeschlossen } from "./pruefung.ts";
 import { buchungsstand } from "./stand.ts";
 
 type Beginn = { year: number; kind: "wechsel" | "direkt" };
@@ -42,7 +42,7 @@ export async function bilanzEntwurf(input: Beginn, today: string, q?: Db | Tx): 
         Number(r.saldo) !== 0,
     )
     .map((r) => ({ account: r.account, saldo: Number(r.saldo), name: accountName(company.kontenrahmen, r.account) }));
-  const hinweise = ["Inventur, Rückstellungen, Abgrenzungen und die bisherige steuerliche Berücksichtigung jeder Übergangsposition prüfen und ergänzen."];
+  const hinweise = ["Ergänze fehlende Bestände anhand deiner Unterlagen. Prüfe jede steuerliche Übergangskorrektur."];
   await bankbestaende(q, company.kontenrahmen, `${data.year - 1}-12-31`, balances, hinweise);
   if (data.kind === "wechsel") {
     for (const [account, saldo] of await legacyAdvanceOpening(data.year, company.kontenrahmen, q)) {
@@ -64,6 +64,8 @@ export async function bilanzEntwurf(input: Beginn, today: string, q?: Db | Tx): 
     company,
     balances: balances.filter((r) => r.saldo !== 0),
     corrections,
+    names: knownAccounts(company.kontenrahmen),
+    vorjahr: data.kind === "wechsel" ? { year: data.year - 1, abgeschlossen: await euerVorjahrAbgeschlossen(q, data.year) } : null,
     hinweise,
     hindernisse: await einstiegHindernisse(q, company, data, today),
     stand: await buchungsstand(q),
@@ -103,6 +105,8 @@ export interface BilanzEntwurf {
   company: Awaited<ReturnType<typeof loadCompany>>;
   balances: { account: string; saldo: number; name: string }[];
   corrections: Uebergangskorrektur[];
+  names: Record<string, string>;
+  vorjahr: { year: number; abgeschlossen: boolean } | null;
   hinweise: string[];
   hindernisse: string[];
   stand: string;

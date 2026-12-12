@@ -1,11 +1,16 @@
 import { formatDecimal, formatEuro, parseEuro, uebergangsgewinn } from "@haben/core";
-import { useRouter } from "@tanstack/react-router";
+import { Link, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
+import { useFokusNachSperre } from "../lib/use-fokus-nach-sperre.ts";
+import { useSubmitCheck } from "../lib/use-submit-check.ts";
+import { bilanzbeginnFehler } from "../lib/bilanzbeginn-fehler.ts";
 import { useAction } from "../lib/use-action.ts";
 import { type getBilanzEntwurf, setBilanzbeginn } from "../server/functions/gewinnermittlung.ts";
 import { BilanzBestaende, BilanzKorrekturen, type BilanzSaldo, type BilanzKorrektur } from "./BilanzbeginnZeilen.tsx";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
+import { VerlassenNachfragen } from "./VerlassenNachfragen.tsx";
+import { Icon } from "./Icon.tsx";
 import { NoticeBanner } from "./NoticeBanner.tsx";
 
 type Entwurf = Awaited<ReturnType<typeof getBilanzEntwurf>>;
@@ -19,8 +24,14 @@ export function BilanzbeginnEntwurf({ entwurf, onReset }: { entwurf: Entwurf; on
   const router = useRouter();
   const save = useServerFn(setBilanzbeginn);
   const action = useAction();
+  useFokusNachSperre(action.busy);
   const [balances, setBalances] = useState<BilanzSaldo[]>(entwurf.balances.map((r) => ({ ...r, saldo: formatDecimal(r.saldo) })));
   const [corrections, setCorrections] = useState<BilanzKorrektur[]>(entwurf.corrections.map((r) => ({ ...r, betrag: formatDecimal(r.betrag) })));
+  const [initial] = useState(() => JSON.stringify({ balances, corrections }));
+  const [gespeichert, setGespeichert] = useState(false);
+  const [verwerfen, setVerwerfen] = useState(false);
+  const geaendert = !gespeichert && JSON.stringify({ balances, corrections }) !== initial;
+  const check = useSubmitCheck(bilanzbeginnFehler(balances, corrections));
   const [checked, setChecked] = useState<ReturnType<typeof eingabe> | null>(null);
   function eingabe() {
     return {
@@ -34,55 +45,101 @@ export function BilanzbeginnEntwurf({ entwurf, onReset }: { entwurf: Entwurf; on
   }
   function pruefen(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!check.check()) return;
     void action.run(async () => {
       setChecked(eingabe());
     });
   }
   async function festschreiben() {
     if (!checked) return;
-    if (await action.run(() => save({ data: checked }))) await router.invalidate();
+    if (await action.run(() => save({ data: checked }))) {
+      setGespeichert(true);
+      await router.invalidate();
+    }
   }
   return (
     <>
-      <form className="stack" aria-label="Eröffnungsbilanz prüfen" onSubmit={pruefen}>
-        <div className="card stack">
-          <h2>Entwurf zum 1. Januar {entwurf.year}</h2>
-          <p>Die Eingaben werden erst mit der ausdrücklichen Festschreibung gespeichert. Ändert sich der Buchungsstand, muss der Entwurf neu erzeugt werden.</p>
-          <ul>
-            {entwurf.hinweise.map((h) => (
-              <li key={h}>{h}</li>
-            ))}
-          </ul>
+      <VerlassenNachfragen geaendert={geaendert} />
+      <form noValidate ref={check.form} className="stack" aria-label="Eröffnungsbilanz prüfen" onSubmit={pruefen}>
+        <fieldset className="fieldset-plain stack" disabled={action.busy}>
+          <div className="card stack">
+            <h2>Entwurf zum 1. Januar {entwurf.year}</h2>
+            <p>
+              Die Eingaben werden erst mit der ausdrücklichen Festschreibung gespeichert. Ändert sich der Buchungsstand, muss der Entwurf neu erzeugt werden.
+            </p>
+            <ul>
+              {entwurf.hinweise.map((h) => (
+                <li key={h}>{h}</li>
+              ))}
+            </ul>
+            <p>Kontenrahmen: {entwurf.company.kontenrahmen}</p>
+            {entwurf.vorjahr && (
+              <p>
+                EÜR {entwurf.vorjahr.year}: {entwurf.vorjahr.abgeschlossen ? "abgeschlossen" : "noch offen"}.{" "}
+                <Link to="/jahreserklaerung/$jahr" params={{ jahr: String(entwurf.vorjahr.year) }}>
+                  Vorjahr ansehen
+                </Link>
+              </p>
+            )}
+            <details>
+              <summary>Welche Unterlagen brauche ich?</summary>
+              <p>
+                Kontoauszüge und offene Rechnungen für Bank, Forderungen und Schulden; eine Inventurliste für vorhandene Waren. Rückstellungen sind erwartete
+                Verpflichtungen, Abgrenzungen ordnen vorausbezahlte Leistungen dem passenden Jahr zu. Prüfe jede steuerliche Korrektur anhand ihrer bisherigen
+                EÜR-Behandlung.
+              </p>
+            </details>
+            <div>
+              <button type="button" className="btn" onClick={() => (geaendert ? setVerwerfen(true) : onReset())}>
+                Entwurf neu erzeugen
+              </button>
+            </div>
+          </div>
+          <BilanzBestaende rows={balances} onChange={setBalances} error={check.error} names={entwurf.names} />
+          {entwurf.kind === "wechsel" && <BilanzKorrekturen rows={corrections} onChange={setCorrections} error={check.error} />}
+          {entwurf.kind === "wechsel" && (
+            <p className="muted">
+              Haben weist den Übergangsgewinn vollständig im Wechseljahr aus. Eine Verteilung auf zwei oder drei Jahre beantragst du selbst in Mein ELSTER;
+              Haben verteilt nichts.
+            </p>
+          )}
+          <NoticeBanner notice={action.notice} />
           {entwurf.hindernisse.length > 0 && (
-            <div className="banner banner-info" role="status">
-              <ul>
-                {entwurf.hindernisse.map((h) => (
-                  <li key={h}>{h}</li>
-                ))}
-              </ul>
+            <div className="banner banner-warn" role="status">
+              <Icon name="alert" />
+              <div>
+                <strong>Vor dem Festschreiben klären</strong>
+                <ul>
+                  {entwurf.hindernisse.map((h) => (
+                    <li key={h}>{h}</li>
+                  ))}
+                </ul>
+                {entwurf.vorjahr && !entwurf.vorjahr.abgeschlossen && (
+                  <Link to="/jahreserklaerung/$jahr" params={{ jahr: String(entwurf.vorjahr.year) }}>
+                    EÜR {entwurf.vorjahr.year} ansehen
+                  </Link>
+                )}
+              </div>
             </div>
           )}
+
           <div>
-            <button type="button" className="btn" onClick={onReset}>
-              Entwurf neu erzeugen
+            <button type="submit" className="btn btn-primary" disabled={action.busy || entwurf.hindernisse.length > 0}>
+              Eröffnung prüfen und festschreiben
             </button>
           </div>
-        </div>
-        <BilanzBestaende rows={balances} onChange={setBalances} />
-        {entwurf.kind === "wechsel" && <BilanzKorrekturen rows={corrections} onChange={setCorrections} />}
-        {entwurf.kind === "wechsel" && (
-          <p className="muted">
-            Haben weist den Übergangsgewinn vollständig im Wechseljahr aus. Eine Verteilung auf zwei oder drei Jahre beantragst du selbst in Mein ELSTER; Haben
-            verteilt nichts.
-          </p>
-        )}
-        <NoticeBanner notice={action.notice} />
-        <div>
-          <button type="submit" className="btn btn-primary" disabled={action.busy || entwurf.hindernisse.length > 0}>
-            Eröffnung prüfen und festschreiben
-          </button>
-        </div>
+        </fieldset>
       </form>
+      <ConfirmDialog
+        open={verwerfen}
+        title="Eingaben im Entwurf verwerfen?"
+        confirmLabel="Eingaben verwerfen"
+        danger
+        onConfirm={onReset}
+        onClose={() => setVerwerfen(false)}
+      >
+        <p>Deine Änderungen an Beständen und Begründungen gehen verloren. Danach kannst du den Entwurf aus dem aktuellen Buchungsstand neu erzeugen.</p>
+      </ConfirmDialog>
       <ConfirmDialog
         open={checked !== null}
         title={`Bilanzbeginn ${entwurf.year} festschreiben?`}
@@ -95,6 +152,7 @@ export function BilanzbeginnEntwurf({ entwurf, onReset }: { entwurf: Entwurf; on
           checked
             ? [
                 { label: "Beginn", value: `1. Januar ${entwurf.year}` },
+                ...(entwurf.vorjahr ? [{ label: `EÜR ${entwurf.vorjahr.year}`, value: entwurf.vorjahr.abgeschlossen ? "abgeschlossen" : "noch offen" }] : []),
                 { label: "Inhaberkapital", value: formatEuro(checked.balances.reduce((s, r) => s + r.saldo, 0)) },
                 ...(entwurf.kind === "wechsel"
                   ? [{ label: "Übergangsgewinn im Wechseljahr", value: formatEuro(uebergangsgewinn(checked.corrections)), strong: true }]

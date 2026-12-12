@@ -20,26 +20,32 @@ export async function einstiegHindernisse(q: Db | Tx, firma: Company, input: Beg
     const [vorher] = await q.select({ id: schema.journalEntries.id }).from(schema.journalEntries).where(lt(schema.journalEntries.date, datum)).limit(1);
     if (vorher) hinweise.push("Es gibt bereits frühere Buchungen in Haben. Für bisherige EÜR-Bücher wähle den Wechsel von EÜR zur Bilanz.");
   } else {
-    const [abschluss] = await q
-      .select({ year: schema.yearClosings.year })
-      .from(schema.yearClosings)
-      .where(eq(schema.yearClosings.year, year - 1));
-    const [euer] = await q
-      .select({ id: schema.annualSubmissions.id })
-      .from(schema.annualSubmissions)
-      .where(
-        and(
-          eq(schema.annualSubmissions.year, year - 1),
-          eq(schema.annualSubmissions.form, "euer"),
-          eq(schema.annualSubmissions.ok, true),
-          inArray(schema.annualSubmissions.kind, ["send", "vermerk"]),
-        ),
-      )
-      .limit(1);
-    if (!abschluss && !euer) hinweise.push(`Das letzte EÜR-Jahr ${year - 1} ist noch offen: zuerst die EÜR-Abgabe vermerken oder das Jahr abschließen.`);
+    if (!(await euerVorjahrAbgeschlossen(q, year)))
+      hinweise.push(`Das letzte EÜR-Jahr ${year - 1} ist noch offen: zuerst die EÜR-Abgabe vermerken oder das Jahr abschließen.`);
     if ((await listAssets(year - 1, q)).some((a) => a.pending)) hinweise.push("Die AfA des Vorjahres ist noch nicht vollständig gebucht.");
   }
   return hinweise;
+}
+
+/** Ein Abgabevermerk oder die bestehende Jahressperre schließen das letzte EÜR-Jahr ab. */
+export async function euerVorjahrAbgeschlossen(q: Db | Tx, year: number): Promise<boolean> {
+  const [abschluss] = await q
+    .select({ year: schema.yearClosings.year })
+    .from(schema.yearClosings)
+    .where(eq(schema.yearClosings.year, year - 1));
+  const [euer] = await q
+    .select({ id: schema.annualSubmissions.id })
+    .from(schema.annualSubmissions)
+    .where(
+      and(
+        eq(schema.annualSubmissions.year, year - 1),
+        eq(schema.annualSubmissions.form, "euer"),
+        eq(schema.annualSubmissions.ok, true),
+        inArray(schema.annualSubmissions.kind, ["send", "vermerk"]),
+      ),
+    )
+    .limit(1);
+  return Boolean(abschluss || euer);
 }
 
 /** Eröffnungskapital wird berechnet; Erfolgs-, Privat- und Vortragskonten sind keine Eröffnungsbestände. */

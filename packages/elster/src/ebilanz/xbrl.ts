@@ -256,6 +256,14 @@ function guvOhneBuchung(summen: Map<string, Cents>): Map<string, Cents> {
   return summen.has("is.netIncome") ? summen : new Map(summen).set("is.netIncome", 0);
 }
 
+/** Kontennachweis folgt demselben aktivischen Verlustausweis wie die Werte; vorhandene Konten bleiben nachgewiesen. */
+function kapitalKontennachweise(input: EbilanzInput, summen: ReadonlyMap<string, Cents>): readonly EbilanzKontensaldo[] {
+  const passiv = "bs.eqLiab.equity.subscribed.privateAccountSP";
+  const aktiv = "bs.ass.deficitNotCoveredByCapital.privateAccountSP";
+  if ((input.rechtsform !== "einzelunternehmen" && input.rechtsform !== "ek") || (summen.get(aktiv) ?? 0) <= 0) return input.konten;
+  return input.konten.map((k) => (k.position.startsWith(`${passiv}.`) ? { ...k, position: k.position.replace(passiv, aktiv), betrag: -k.betrag } : k));
+}
+
 /** E-Bilanz im ELSTER-Umschlag, Datenart Bilanz; Empfänger ist das Finanzamt nach der Bundesfinanzamtsnummer */
 export function buildEbilanzXml(input: EbilanzInput): string {
   if (!/^\d{13}$/.test(input.steuernummer13)) throw new EbilanzError("Steuernummer im ELSTER-Format (13 Ziffern) fehlt");
@@ -270,7 +278,7 @@ export function buildEbilanzXml(input: EbilanzInput): string {
     }
     if (!summen.has("fpl")) summen.set("fpl", 0);
   }
-  const nachweis = kontennachweis(summen, input.konten, input.taxonomie);
+  const nachweis = kontennachweis(summen, kapitalKontennachweise(input, summen), input.taxonomie);
   // 6.9 verlangt, wenn KS angekündigt ist, zu Bilanz und GuV je mindestens einen Kontensaldo (Technischer Leitfaden 6.9,
   // Tz. B.12); fehlt einer, bleibt es dort bei der Begründung. 6.10 verlangt den Nachweis je Position (kontennachweis.ts).
   const mitKontensalden = input.taxonomie === "6.9" ? ["bs.", "is."].every((teil) => nachweis.some((e) => e.position.startsWith(teil))) : nachweis.length > 0;
